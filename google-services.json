@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1068504974790",
+    "project_id": "unique-msp-agroconnect",
+    "storage_bucket": "unique-msp-agroconnect.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1068504974790:android:5281bdc0f471b382441ec7",
+        "android_client_info": {
+          "package_name": "com.uniquemsp.agroconnect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhzkvemP0wRcSQuKNv2f4GkbRXPWl7Gj0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
