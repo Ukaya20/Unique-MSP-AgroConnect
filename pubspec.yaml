@@ -1,3 +1,4 @@
+
 name: unique_msp_agroconnect
 description: Farmer support and agricultural mechanisation app for Unique MSP Cooperative Society, Wamba.
 publish_to: 'none'
@@ -11,6 +12,9 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   url_launcher: ^6.3.1
+  firebase_core: ^3.15.2
+  firebase_auth: ^5.7.0
+  cloud_firestore: ^5.6.12
 
 dev_dependencies:
   flutter_test:
@@ -19,3 +23,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  
