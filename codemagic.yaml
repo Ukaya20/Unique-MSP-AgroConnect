@@ -13,9 +13,66 @@ workflows:
         script: |
           mkdir -p lib
           cp main.dart lib/main.dart
-          cp google-services.json android/app/google-services.json
+
           flutter create --platforms=android --org com.uniquemsp --project-name agroconnect .
+
           cp google-services.json android/app/google-services.json
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings_kts = Path("android/settings.gradle.kts")
+          settings_groovy = Path("android/settings.gradle")
+          app_kts = Path("android/app/build.gradle.kts")
+          app_groovy = Path("android/app/build.gradle")
+
+          if settings_kts.exists():
+              p = settings_kts
+              text = p.read_text()
+              if "com.google.gms.google-services" not in text:
+                  text = text.replace(
+                      "plugins {",
+                      'plugins {\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+                      1
+                  )
+              p.write_text(text)
+          elif settings_groovy.exists():
+              p = settings_groovy
+              text = p.read_text()
+              if "com.google.gms.google-services" not in text:
+                  text = text.replace(
+                      "plugins {",
+                      'plugins {\n    id "com.google.gms.google-services" version "4.4.2" apply false',
+                      1
+                  )
+              p.write_text(text)
+          else:
+              raise SystemExit("Android settings Gradle file not found")
+
+          if app_kts.exists():
+              p = app_kts
+              text = p.read_text()
+              if "com.google.gms.google-services" not in text:
+                  text = text.replace(
+                      "plugins {",
+                      'plugins {\n    id("com.google.gms.google-services")',
+                      1
+                  )
+              p.write_text(text)
+          elif app_groovy.exists():
+              p = app_groovy
+              text = p.read_text()
+              if "com.google.gms.google-services" not in text:
+                  text = text.replace(
+                      "plugins {",
+                      'plugins {\n    id "com.google.gms.google-services"',
+                      1
+                  )
+              p.write_text(text)
+          else:
+              raise SystemExit("Android app Gradle file not found")
+          PY
+
           flutter pub get
 
       - name: Build Android APK
