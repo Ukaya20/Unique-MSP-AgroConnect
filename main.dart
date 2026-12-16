@@ -1,33 +1,287 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   runApp(const AgroConnectApp());
 }
+
 const forest = Color(0xFF14532D);
-const gold = Color(0xFFD6A83E);
+const orange = Color(0xFFF28C28);
+const purple = Color(0xFF800080);
 
 class AgroConnectApp extends StatelessWidget {
   const AgroConnectApp({super.key});
+
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Unique MSP AgroConnect',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: forest, primary: forest, secondary: gold),
-      scaffoldBackgroundColor: const Color(0xFFF6F8F5),
-      useMaterial3: true,
-      appBarTheme: const AppBarTheme(backgroundColor: forest, foregroundColor: Colors.white),
-    ),
-    home: const MainScreen(),
-  );
+        title: 'Unique MSP AgroConnect',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: forest,
+            primary: forest,
+            secondary: orange,
+          ).copyWith(tertiary: purple),
+          scaffoldBackgroundColor: const Color(0xFFF6F8F5),
+          useMaterial3: true,
+          appBarTheme: const AppBarTheme(
+            backgroundColor: forest,
+            foregroundColor: Colors.white,
+          ),
+          inputDecorationTheme: const InputDecorationTheme(
+            border: OutlineInputBorder(),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: forest, width: 2),
+            ),
+          ),
+        ),
+        home: const AuthGate(),
+      );
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator(color: forest)),
+          );
+        }
+        if (snapshot.hasData) return const MainScreen();
+        return const AuthScreen();
+      },
+    );
+  }
+}
+
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  bool isRegister = false;
+  bool busy = false;
+  bool showPassword = false;
+  final name = TextEditingController();
+  final email = TextEditingController();
+  final phone = TextEditingController();
+  final password = TextEditingController();
+
+  @override
+  void dispose() {
+    name.dispose();
+    email.dispose();
+    phone.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  void message(String text) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(text)),
+      );
+    }
+  }
+
+  Future<void> submit() async {
+    if (email.text.trim().isEmpty || password.text.length < 6) {
+      message('Enter your email and a password of at least 6 characters.');
+      return;
+    }
+    if (isRegister && (name.text.trim().isEmpty || phone.text.trim().isEmpty)) {
+      message('Please enter your full name and phone number.');
+      return;
+    }
+
+    setState(() => busy = true);
+    try {
+      if (isRegister) {
+        final credential = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(
+          email: email.text.trim(),
+          password: password.text,
+        );
+        await credential.user?.updateDisplayName(name.text.trim());
+        message('Account created. You can now sign in.');
+      } else {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: email.text.trim(),
+          password: password.text,
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      message(authError(e.code));
+    } catch (_) {
+      message('Something went wrong. Check your internet connection and try again.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  String authError(String code) {
+    switch (code) {
+      case 'email-already-in-use':
+        return 'This email already has an account. Please sign in.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+      case 'weak-password':
+        return 'Choose a stronger password with at least 6 characters.';
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Email or password is incorrect.';
+      case 'network-request-failed':
+        return 'Network problem. Please check your internet connection.';
+      default:
+        return 'Account action failed ($code). Please try again.';
+    }
+  }
+
+  Future<void> resetPassword() async {
+    if (email.text.trim().isEmpty) {
+      message('Enter your email address first.');
+      return;
+    }
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email.text.trim(),
+      );
+      message('Password reset email sent. Check your inbox and spam folder.');
+    } on FirebaseAuthException catch (e) {
+      message(authError(e.code));
+    } catch (_) {
+      message('Could not send reset email. Please try again.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(22),
+          children: [
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: forest,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.agriculture, size: 58, color: orange),
+                  SizedBox(height: 12),
+                  Text(
+                    'Unique MSP AgroConnect',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Smart Farming, Better Harvest',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              isRegister ? 'Create your account' : 'Welcome back',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(isRegister
+                ? 'Register to connect with Unique MSP Cooperative.'
+                : 'Sign in to access AgroConnect.'),
+            const SizedBox(height: 20),
+            if (isRegister) ...[
+              TextField(
+                controller: name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Full name'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Phone number'),
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email address'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: password,
+              obscureText: !showPassword,
+              decoration: InputDecoration(
+                labelText: 'Password (at least 6 characters)',
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => showPassword = !showPassword),
+                  icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: forest,
+                padding: const EdgeInsets.all(15),
+              ),
+              onPressed: busy ? null : submit,
+              child: busy
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : Text(isRegister ? 'Create account' : 'Sign in'),
+            ),
+            TextButton(
+              onPressed: busy ? null : () => setState(() => isRegister = !isRegister),
+              child: Text(isRegister
+                  ? 'Already registered? Sign in'
+                  : 'New to AgroConnect? Create an account'),
+            ),
+            if (!isRegister)
+              TextButton(
+                onPressed: resetPassword,
+                child: const Text('Forgot password? Reset it',
+                    style: TextStyle(color: purple)),
+              ),
+            const SizedBox(height: 14),
+            const Text(
+              'Cooperative support: 08089104414',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: forest, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -53,12 +307,12 @@ class _MainScreenState extends State<MainScreen> {
       await launchUrl(uri);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your phone could not open the dialler. Please call 08089104414.')),
+        const SnackBar(content: Text('Please call 08089104414.')),
       );
     }
   }
 
-  void submitRequest() {
+  Future<void> submitRequest() async {
     if (nameController.text.trim().isEmpty ||
         phoneController.text.trim().isEmpty ||
         questionController.text.trim().isEmpty) {
@@ -79,22 +333,25 @@ class _MainScreenState extends State<MainScreen> {
     phoneController.clear();
     questionController.clear();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Your request has been saved on this device. Connect the cooperative backend to share it with members.')),
+      const SnackBar(content: Text('Demo request saved on this device only. Online sharing will be added after secure database setup.')),
     );
+  }
+
+  Future<void> signOut() async {
+    await FirebaseAuth.instance.signOut();
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      _home(),
-      _ask(),
-      _requests(),
-      _learning(),
-    ];
+    final pages = [_home(), _ask(), _requests(), _learning()];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Unique MSP AgroConnect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        actions: [IconButton(onPressed: callSupport, icon: const Icon(Icons.call))],
+        title: const Text('Unique MSP AgroConnect',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        actions: [
+          IconButton(onPressed: callSupport, icon: const Icon(Icons.call)),
+          IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
+        ],
       ),
       body: pages[tab],
       bottomNavigationBar: NavigationBar(
@@ -111,87 +368,132 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _home() => ListView(
-    padding: const EdgeInsets.all(18),
-    children: [
-      Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [forest, Color(0xFF267344)]),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.agriculture, color: gold, size: 42),
-          SizedBox(height: 12),
-          Text('Welcome to AgroConnect', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold)),
-          SizedBox(height: 8),
-          Text('Smart Farming, Better Harvest', style: TextStyle(color: Colors.white70, fontSize: 15)),
-          SizedBox(height: 12),
-          Text('Your cooperative is here to support your farming journey.', style: TextStyle(color: Colors.white, height: 1.4)),
-        ]),
-      ),
-      const SizedBox(height: 18),
-      const Text('How can we help you today?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      _actionCard(Icons.question_answer, 'Ask an agricultural question', 'Get guidance from the cooperative', () => setState(() => tab = 1)),
-      _actionCard(Icons.agriculture, 'Request mechanisation service', 'Ask about ploughing, threshing and other services', () => setState(() => tab = 1)),
-      _actionCard(Icons.video_library, 'Learn practical farming', 'Explore farming tips and demonstrations', () => setState(() => tab = 3)),
-      _actionCard(Icons.phone_in_talk, 'Call cooperative support', '08089104414', callSupport),
-      const SizedBox(height: 10),
-      const Text('Unique MSP Cooperative Society – Wamba', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-    ],
-  );
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [forest, Color(0xFF267344)]),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.agriculture, color: orange, size: 42),
+                SizedBox(height: 12),
+                Text('Welcome to AgroConnect',
+                    style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('Smart Farming, Better Harvest',
+                    style: TextStyle(color: Colors.white70, fontSize: 15)),
+                SizedBox(height: 12),
+                Text('Your cooperative is here to support your farming journey.',
+                    style: TextStyle(color: Colors.white, height: 1.4)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Text('How can we help you today?',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          _actionCard(Icons.question_answer, 'Ask an agricultural question',
+              'Get guidance from the cooperative', () => setState(() => tab = 1)),
+          _actionCard(Icons.agriculture, 'Request mechanisation service',
+              'Ask about ploughing, threshing and other services', () => setState(() => tab = 1)),
+          _actionCard(Icons.video_library, 'Learn practical farming',
+              'Explore farming tips and demonstrations', () => setState(() => tab = 3)),
+          _actionCard(Icons.phone_in_talk, 'Call cooperative support',
+              '08089104414', callSupport),
+          const SizedBox(height: 10),
+          const Text('Unique MSP Cooperative Society – Wamba',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+        ],
+      );
 
   Widget _actionCard(IconData icon, String title, String subtitle, VoidCallback action) => Card(
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 10),
-    child: ListTile(
-      leading: CircleAvatar(backgroundColor: const Color(0xFFE5F0E7), child: Icon(icon, color: forest)),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: action,
-    ),
-  );
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 10),
+        child: ListTile(
+          leading: CircleAvatar(
+              backgroundColor: const Color(0xFFFFE8D1),
+              child: Icon(icon, color: purple)),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(subtitle),
+          trailing: const Icon(Icons.chevron_right, color: orange),
+          onTap: action,
+        ),
+      );
 
-  Widget _ask() => ListView(padding: const EdgeInsets.all(18), children: [
-    const Text('Send us your farming question', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-    const SizedBox(height: 8),
-    const Text('Describe your crop, livestock, equipment or farm problem.'),
-    const SizedBox(height: 18),
-    TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Your full name', border: OutlineInputBorder())),
-    const SizedBox(height: 12),
-    TextField(controller: phoneController, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', border: OutlineInputBorder())),
-    const SizedBox(height: 12),
-    TextField(controller: questionController, minLines: 5, maxLines: 8, decoration: const InputDecoration(labelText: 'Describe your question or problem', alignLabelWithHint: true, border: OutlineInputBorder())),
-    const SizedBox(height: 18),
-    FilledButton.icon(onPressed: submitRequest, icon: const Icon(Icons.send), label: const Text('Submit request')),
-    const SizedBox(height: 10),
-    const Text('Demo limitation: requests are currently stored only on this device. Online sharing, member notifications, replies and video delivery require the cooperative server and Firebase setup.', style: TextStyle(color: Colors.black54, fontSize: 12)),
-  ]);
+  Widget _ask() => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text('Send us your farming question',
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('Describe your crop, livestock, equipment or farm problem.'),
+          const SizedBox(height: 18),
+          TextField(controller: nameController,
+              decoration: const InputDecoration(labelText: 'Your full name')),
+          const SizedBox(height: 12),
+          TextField(controller: phoneController, keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Phone number')),
+          const SizedBox(height: 12),
+          TextField(controller: questionController, minLines: 5, maxLines: 8,
+              decoration: const InputDecoration(labelText: 'Describe your question or problem',
+                  alignLabelWithHint: true)),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.black),
+              onPressed: submitRequest, icon: const Icon(Icons.send),
+              label: const Text('Submit request')),
+          const SizedBox(height: 10),
+          const Text('Requests are currently stored only on this device. Online sharing, member notifications, replies and video support will be connected after secure database setup.',
+              style: TextStyle(color: Colors.black54, fontSize: 12)),
+        ],
+      );
 
-  Widget _requests() => ListView(padding: const EdgeInsets.all(18), children: [
-    const Text('My requests', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-    const SizedBox(height: 12),
-    if (requests.isEmpty)
-      const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('You have not submitted any requests on this device yet.')))
-    else
-      ...requests.map((r) => Card(child: ListTile(
-        leading: const Icon(Icons.pending_actions, color: gold),
-        title: Text(r['question'] ?? ''),
-        subtitle: Text('${r['name']} • ${r['phone']}\nStatus: Saved locally'),
-        isThreeLine: true,
-      ))),
-  ]);
+  Widget _requests() => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text('My requests',
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          if (requests.isEmpty)
+            const Card(child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text('You have not submitted any requests on this device yet.')))
+          else
+            ...requests.map((r) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.pending_actions, color: orange),
+                    title: Text(r['question'] ?? ''),
+                    subtitle: Text('${r['name']} • ${r['phone']}\nStatus: Saved locally'),
+                    isThreeLine: true,
+                  ),
+                )),
+        ],
+      );
 
-  Widget _learning() => ListView(padding: const EdgeInsets.all(18), children: [
-    const Text('Farmer Learning Centre', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-    const SizedBox(height: 8),
-    const Text('Practical guides and videos from the cooperative will appear here when the learning library is connected.'),
-    const SizedBox(height: 16),
-    _actionCard(Icons.grass, 'Crop production', 'Land preparation, planting and crop care', () => _info('Crop production guides will be added by the cooperative.')),
-    _actionCard(Icons.bug_report_outlined, 'Pest and disease management', 'Identify problems and learn safe control practices', () => _info('Pest and disease lessons will be added by the cooperative.')),
-    _actionCard(Icons.agriculture, 'Mechanisation demonstrations', 'Learn about equipment and field operations', () => _info('Mechanisation videos will be added by the cooperative.')),
-  ]);
+  Widget _learning() => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text('Farmer Learning Centre',
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('Practical guides and videos from the cooperative will appear here when the learning library is connected.'),
+          const SizedBox(height: 16),
+          _actionCard(Icons.grass, 'Crop production',
+              'Land preparation, planting and crop care',
+              () => _info('Crop production guides will be added by the cooperative.')),
+          _actionCard(Icons.bug_report_outlined, 'Pest and disease management',
+              'Identify problems and learn safe control practices',
+              () => _info('Pest and disease lessons will be added by the cooperative.')),
+          _actionCard(Icons.agriculture, 'Mechanisation demonstrations',
+              'Learn about equipment and field operations',
+              () => _info('Mechanisation videos will be added by the cooperative.')),
+        ],
+      );
 
-  void _info(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _info(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 }
