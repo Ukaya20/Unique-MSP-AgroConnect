@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -380,7 +381,14 @@ class _MainScreenState extends State<MainScreen> {
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
   }
-
+void openProfile() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => ProfileScreen(),
+    ),
+  );
+}
   @override
   Widget build(BuildContext context) {
     final pages = [_home(), _ask(), _requests(), _learning()];
@@ -389,10 +397,14 @@ class _MainScreenState extends State<MainScreen> {
         title: const Text('Unique MSP AgroConnect',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
-          IconButton(onPressed: callSupport, icon: const Icon(Icons.call)),
-          IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
-        ],
-      ),
+  IconButton(
+    onPressed: openProfile,
+    icon: const Icon(Icons.person),
+    tooltip: 'Profile',
+  ),
+  IconButton(onPressed: callSupport, icon: const Icon(Icons.call)),
+  IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
+],
       body: pages[tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
@@ -537,3 +549,162 @@ class _MainScreenState extends State<MainScreen> {
   void _info(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 }
+      
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final name = TextEditingController();
+  final state = TextEditingController();
+  final lga = TextEditingController();
+  final ward = TextEditingController();
+  final community = TextEditingController();
+  final address = TextEditingController();
+  final phone = TextEditingController();
+
+  bool loading = true;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      final data = doc.data();
+
+      if (data != null) {
+        name.text = data['fullName'] ?? user.displayName ?? '';
+        state.text = data['state'] ?? '';
+        lga.text = data['lga'] ?? '';
+        ward.text = data['ward'] ?? '';
+        community.text = data['community'] ?? '';
+        address.text = data['address'] ?? '';
+        phone.text = data['phone'] ?? '';
+      } else {
+        name.text = user.displayName ?? '';
+        phone.text = user.phoneNumber ?? '';
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not load profile: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> saveProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    setState(() => saving = true);
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set({
+        'fullName': name.text.trim(),
+        'country': 'Nigeria',
+        'state': state.text.trim(),
+        'lga': lga.text.trim(),
+        'ward': ward.text.trim(),
+        'community': community.text.trim(),
+        'address': address.text.trim(),
+        'phone': phone.text.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile saved successfully')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Profile save failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget field(String label, TextEditingController controller) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('My Profile')),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const CircleAvatar(
+                  radius: 45,
+                  child: Icon(Icons.person, size: 50),
+                ),
+                const SizedBox(height: 10),
+                const Center(
+                  child: Text('Profile Picture',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+                const SizedBox(height: 20),
+                field('Full Name', name),
+                const TextField(
+                  enabled: false,
+                  decoration: InputDecoration(
+                    labelText: 'Country',
+                    border: OutlineInputBorder(),
+                    hintText: 'Nigeria',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                field('State', state),
+                field('Local Government Area (LGA)', lga),
+                field('Ward', ward),
+                field('Community / Village', community),
+                field('Residential Address', address),
+                field('Phone Number', phone),
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  onPressed: saving ? null : saveProfile,
+                  icon: const Icon(Icons.save),
+                  label: Text(saving ? 'Saving...' : 'Save Profile'),
+                ),
+              ],
+            ),
+    );
+  }
+}
+      
