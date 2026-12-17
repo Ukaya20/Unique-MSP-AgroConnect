@@ -74,6 +74,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool isRegister = false;
   bool busy = false;
   bool showPassword = false;
+  String accountType = 'Farmer';
   final name = TextEditingController();
   final email = TextEditingController();
   final phone = TextEditingController();
@@ -225,6 +226,33 @@ class _AuthScreenState extends State<AuthScreen> {
                 decoration: const InputDecoration(labelText: 'Phone number'),
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+  value: accountType,
+  decoration: const InputDecoration(
+    labelText: 'Select account type',
+  ),
+  items: const [
+    DropdownMenuItem(
+      value: 'Farmer',
+      child: Text('Farmer'),
+    ),
+    DropdownMenuItem(
+      value: 'Cooperative Member',
+      child: Text('Cooperative Member'),
+    ),
+  ],
+  onChanged: (value) {
+    if (value != null) {
+      setState(() => accountType = value);
+    }
+  },
+),
+const SizedBox(height: 10),
+const Text(
+  'Cooperative Members must wait for administrator approval. Administrator accounts are created separately for security.',
+  style: TextStyle(color: purple, fontSize: 12),
+),
+const SizedBox(height: 12),
             ],
             TextField(
               controller: email,
