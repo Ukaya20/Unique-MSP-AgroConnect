@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -116,6 +117,17 @@ class _AuthScreenState extends State<AuthScreen> {
           password: password.text,
         );
         await credential.user?.updateDisplayName(name.text.trim());
+        await FirebaseFirestore.instance
+    .collection('users')
+    .doc(credential.user!.uid)
+    .set({
+  'fullName': name.text.trim(),
+  'phone': phone.text.trim(),
+  'email': email.text.trim(),
+  'accountType': accountType,
+  'status': accountType == 'Farmer' ? 'approved' : 'pending',
+  'createdAt': FieldValue.serverTimestamp(),
+});
         message('Account created. You can now sign in.');
       } else {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
