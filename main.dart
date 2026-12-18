@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -403,8 +402,9 @@ void openProfile() {
     tooltip: 'Profile',
   ),
   IconButton(onPressed: callSupport, icon: const Icon(Icons.call)),
-  IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
+    IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
 ],
+      ),
       body: pages[tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
