@@ -376,14 +376,35 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> submitRequest() async {
-    if (nameController.text.trim().isEmpty ||
-        phoneController.text.trim().isEmpty ||
-        questionController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your name, phone number and question.')),
-      );
-      return;
-    }
+  if (nameController.text.trim().isEmpty ||
+      phoneController.text.trim().isEmpty ||
+      questionController.text.trim().isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please enter your name, phone number and question.'),
+      ),
+    );
+    return;
+  }
+
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null) return;
+
+  try {
+    await FirebaseFirestore.instance
+        .collection('farmer_requests')
+        .add({
+      'userId': user.uid,
+      'name': nameController.text.trim(),
+      'phone': phoneController.text.trim(),
+      'question': questionController.text.trim(),
+      'status': 'Pending',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    if (!mounted) return;
+
     setState(() {
       requests.insert(0, {
         'name': nameController.text.trim(),
@@ -392,13 +413,26 @@ class _MainScreenState extends State<MainScreen> {
       });
       tab = 2;
     });
+
     nameController.clear();
     phoneController.clear();
     questionController.clear();
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Demo request saved on this device only. Online sharing will be added after secure database setup.')),
+      const SnackBar(
+        content: Text('Your request has been submitted successfully.'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Request submission failed: $e'),
+      ),
     );
   }
+}
 
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
@@ -832,6 +866,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
+
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
 
@@ -840,8 +875,6 @@ class AdminDashboard extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Administrator Dashboard'),
-        backgroundColor: forest,
-        foregroundColor: Colors.white,
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
@@ -857,32 +890,44 @@ class AdminDashboard extends StatelessWidget {
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Text('Manage cooperative members, farmers and support activities.'),
+          const Text(
+            'Manage cooperative members, farmers and support activities.',
+          ),
           const SizedBox(height: 20),
+
           Card(
             child: ListTile(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const PendingMembersScreen(),
+                  ),
+                );
+              },
               leading: const Icon(Icons.verified_user, color: forest),
               title: const Text('Approve Cooperative Members'),
               subtitle: const Text('Review pending member registrations'),
               trailing: const Icon(Icons.chevron_right),
             ),
           ),
+
           Card(
-            child: ListTile(
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const PendingMembersScreen(),
-      ),
-    );
-  },
-              leading: const Icon(Icons.people, color: orange),
-              title: const Text('Registered Farmers and Members'),
-              subtitle: const Text('View user accounts'),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
+  child: ListTile(
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const RegisteredUsersScreen(),
+        ),
+      );
+    },
+    leading: const Icon(Icons.people, color: orange),
+    title: const Text('Registered Farmers and Members'),
+    subtitle: const Text('View user accounts'),
+    trailing: const Icon(Icons.chevron_right),
+  ),
+),
           Card(
             child: ListTile(
               leading: const Icon(Icons.question_answer, color: purple),
@@ -891,6 +936,7 @@ class AdminDashboard extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
             ),
           ),
+
           Card(
             child: ListTile(
               leading: const Icon(Icons.campaign, color: forest),
@@ -904,26 +950,140 @@ class AdminDashboard extends StatelessWidget {
     );
   }
 }
-
-class PendingMembersScreen extends StatelessWidget {
-  const PendingMembersScreen({super.key});
+class RegisteredUsersScreen extends StatelessWidget {
+  const RegisteredUsersScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pending Members'),
-        backgroundColor: forest,
-        foregroundColor: Colors.white,
+        title: const Text('Registered Users'),
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('users')
-            .where('accountType', isEqualTo: 'Cooperative Member')
-            .where('status', isEqualTo: 'pending')
+            .orderBy('createdAt', descending: true)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Error loading users: ${snapshot.error}'),
+            );
+          }
+
+          final users = snapshot.data?.docs ?? [];
+
+          if (users.isEmpty) {
+            return const Center(
+              child: Text('No registered users found.'),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: users.length,
+            itemBuilder: (context, index) {
+              final data =
+                  users[index].data() as Map<String, dynamic>;
+
+              final fullName = data['fullName'] ?? 'No name';
+              final phone = data['phone'] ?? 'No phone number';
+              final email = data['email'] ?? 'No email';
+              final accountType = data['accountType'] ?? 'Unknown';
+              final status = data['status'] ?? 'Unknown';
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: forest,
+                    child: Icon(
+                      accountType == 'Farmer'
+                          ? Icons.agriculture
+                          : Icons.people,
+                      color: Colors.white,
+                    ),
+                  ),
+                  title: Text(
+                    fullName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Phone: $phone\n'
+                    'Email: $email\n'
+                    'Account: $accountType\n'
+                    'Status: $status',
+                  ),
+                  isThreeLine: true,
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class PendingMembersScreen extends StatelessWidget {
+  const PendingMembersScreen({super.key});
+
+  Future<void> updateMemberStatus(
+    BuildContext context,
+    String userId,
+    String status,
+  ) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update({'status': status});
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              status == 'approved'
+                  ? 'Member approved successfully.'
+                  : 'Member registration rejected.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Action failed: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pending Cooperative Members'),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('users')
+            .where(
+              'accountType',
+              isEqualTo: 'Cooperative Member',
+            )
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState ==
+              ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(),
             );
@@ -935,11 +1095,14 @@ class PendingMembersScreen extends StatelessWidget {
             );
           }
 
-          final members = snapshot.data?.docs ?? [];
+          final members = snapshot.data!.docs.where((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            return data['status'] == 'pending';
+          }).toList();
 
           if (members.isEmpty) {
             return const Center(
-              child: Text('No pending cooperative members.'),
+              child: Text('No pending member registrations.'),
             );
           }
 
@@ -948,60 +1111,56 @@ class PendingMembersScreen extends StatelessWidget {
             itemCount: members.length,
             itemBuilder: (context, index) {
               final member = members[index];
-              final data = member.data() as Map<String, dynamic>;
+              final data =
+                  member.data() as Map<String, dynamic>;
 
               return Card(
+                margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
                     children: [
                       Text(
                         data['fullName'] ?? 'No name',
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: 17,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      const SizedBox(height: 8),
                       Text('Phone: ${data['phone'] ?? 'N/A'}'),
                       Text('Email: ${data['email'] ?? 'N/A'}'),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          ElevatedButton(
-                            onPressed: () async {
-                              await member.reference.update({
-                                'status': 'approved',
-                              });
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Member approved successfully.'),
-                                  ),
-                                );
-                              }
-                            },
-                            child: const Text('Approve'),
-                          ),
-                          const SizedBox(width: 12),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.red,
-                              foregroundColor: Colors.white,
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () =>
+                                  updateMemberStatus(
+                                context,
+                                member.id,
+                                'approved',
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: forest,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: const Text('Approve'),
                             ),
-                            onPressed: () async {
-                              await member.reference.update({
-                                'status': 'rejected',
-                              });
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Member rejected.'),
-                                  ),
-                                );
-                              }
-                            },
-                            child: const Text('Reject'),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () =>
+                                  updateMemberStatus(
+                                context,
+                                member.id,
+                                'rejected',
+                              ),
+                              child: const Text('Reject'),
+                            ),
                           ),
                         ],
                       ),
