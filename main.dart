@@ -668,27 +668,108 @@ Widget _home() => ListView(
         ],
       );
 
-  Widget _requests() => ListView(
+  
+Widget _requests() {
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null) {
+    return const Center(child: Text('Please sign in to view your requests.'));
+  }
+
+  return StreamBuilder<QuerySnapshot>(
+    stream: FirebaseFirestore.instance
+        .collection('farmer_requests')
+        .where('userId', isEqualTo: user.uid)
+        .snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      if (snapshot.hasError) {
+        return Center(
+          child: Text('Unable to load your requests: ${snapshot.error}'),
+        );
+      }
+
+      final userRequests = snapshot.data?.docs ?? [];
+
+      userRequests.sort((a, b) {
+        final aTime = (a.data() as Map<String, dynamic>)['createdAt'];
+        final bTime = (b.data() as Map<String, dynamic>)['createdAt'];
+
+        if (aTime == null || bTime == null) return 0;
+        return bTime.compareTo(aTime);
+      });
+
+      if (userRequests.isEmpty) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('You have not submitted any requests yet.'),
+          ),
+        );
+      }
+
+      return ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          const Text('My requests',
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const Text(
+            'My requests',
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 12),
-          if (requests.isEmpty)
-            const Card(child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Text('You have not submitted any requests on this device yet.')))
-          else
-            ...requests.map((r) => Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.pending_actions, color: orange),
-                    title: Text(r['question'] ?? ''),
-                    subtitle: Text('${r['name']} • ${r['phone']}\nStatus: Saved locally'),
-                    isThreeLine: true,
-                  ),
-                )),
+          ...userRequests.map((request) {
+            final data = request.data() as Map<String, dynamic>;
+            final status = data['status'] ?? 'Pending';
+            final response = data['response'] ?? '';
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data['question'] ?? '',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Phone: ${data['phone'] ?? ''}'),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Status: $status',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: forest,
+                      ),
+                    ),
+                    if (response.toString().isNotEmpty) ...[
+                      const Divider(height: 20),
+                      const Text(
+                        'Cooperative response:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: forest,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(response.toString()),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
         ],
       );
+    },
+  );
+}
 
   Widget _learning() => ListView(
         padding: const EdgeInsets.all(18),
