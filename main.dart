@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -355,7 +356,23 @@ class _MainScreenState extends State<MainScreen> {
   final phoneController = TextEditingController();
   final questionController = TextEditingController();
   final List<Map<String, String>> requests = [];
+  File? selectedRequestImage;
+Future<void> pickRequestImage() async {
+  final picker = ImagePicker();
 
+  final picked = await picker.pickImage(
+    source: ImageSource.gallery,
+    imageQuality: 70,
+    maxWidth: 1200,
+  );
+
+  if (picked == null) return;
+  if (!mounted) return;
+
+  setState(() {
+    selectedRequestImage = File(picked.path);
+  });
+}
   @override
   void dispose() {
     nameController.dispose();
@@ -701,7 +718,34 @@ Widget _home() => ListView(
           TextField(controller: phoneController, keyboardType: TextInputType.phone,
               decoration: const InputDecoration(labelText: 'Phone number')),
           const SizedBox(height: 12),
-          TextField(controller: questionController, minLines: 5, maxLines: 8,
+          TextField(
+  controller: questionController,
+  minLines: 5,
+  maxLines: 8,
+  decoration: const InputDecoration(
+    labelText: 'Describe your question or problem',
+    alignLabelWithHint: true,
+  ),
+),
+const SizedBox(height: 12),
+
+OutlinedButton.icon(
+  onPressed: pickRequestImage,
+  icon: const Icon(Icons.add_a_photo),
+  label: const Text('Attach Problem Picture'),
+),
+
+if (selectedRequestImage != null)
+  Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Image.file(
+      selectedRequestImage!,
+      height: 180,
+      fit: BoxFit.contain,
+    ),
+  ),
+
+const SizedBox(height: 18),
               decoration: const InputDecoration(labelText: 'Describe your question or problem',
                   alignLabelWithHint: true)),
           const SizedBox(height: 18),
