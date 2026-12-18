@@ -929,14 +929,21 @@ class AdminDashboard extends StatelessWidget {
   ),
 ),
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.question_answer, color: purple),
-              title: const Text('Farmer Requests'),
-              subtitle: const Text('View and manage farming questions'),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-
+  child: ListTile(
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const FarmerRequestsScreen(),
+        ),
+      );
+    },
+    leading: const Icon(Icons.question_answer, color: purple),
+    title: const Text('Farmer Requests'),
+    subtitle: const Text('View and respond to farming questions'),
+    trailing: const Icon(Icons.chevron_right),
+  ),
+),
           Card(
             child: ListTile(
               leading: const Icon(Icons.campaign, color: forest),
@@ -1163,6 +1170,182 @@ class PendingMembersScreen extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class FarmerRequestsScreen extends StatelessWidget {
+  const FarmerRequestsScreen({super.key});
+
+  Future<void> respondToFarmer(
+    BuildContext context,
+    String requestId,
+  ) async {
+    final controller = TextEditingController();
+
+    final response = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Respond to Farmer'),
+        content: TextField(
+          controller: controller,
+          minLines: 3,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            labelText: 'Enter your response',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              controller.text.trim(),
+            ),
+            child: const Text('Send Response'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (response == null || response.isEmpty) return;
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      await FirebaseFirestore.instance
+          .collection('farmer_requests')
+          .doc(requestId)
+          .update({
+        'response': response,
+        'status': 'Responded',
+        'respondedAt': FieldValue.serverTimestamp(),
+        'respondedBy': user?.uid,
+      });
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Response sent successfully.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not send response: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Farmer Requests'),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('farmer_requests')
+            .orderBy('createdAt', descending: true)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState ==
+              ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Error loading requests: ${snapshot.error}'),
+            );
+          }
+
+          final requests = snapshot.data?.docs ?? [];
+
+          if (requests.isEmpty) {
+            return const Center(
+              child: Text('No farmer requests yet.'),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: requests.length,
+            itemBuilder: (context, index) {
+              final request = requests[index];
+              final data =
+                  request.data() as Map<String, dynamic>;
+
+              final response = data['response'] ?? '';
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data['name'] ?? 'Unknown Farmer',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text('Phone: ${data['phone'] ?? 'N/A'}'),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Farmer Question:',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      Text(data['question'] ?? ''),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Status: ${data['status'] ?? 'Pending'}',
+                        style: const TextStyle(
+                          color: forest,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (response.toString().isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Response:',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(response.toString()),
+                      ],
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => respondToFarmer(
+                            context,
+                            request.id,
+                          ),
+                          icon: const Icon(Icons.reply),
+                          label: const Text('Respond to Farmer'),
+                        ),
                       ),
                     ],
                   ),
