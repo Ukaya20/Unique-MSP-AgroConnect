@@ -3,6 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -566,13 +569,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final address = TextEditingController();
   final phone = TextEditingController();
 
+  String? profileImageBase64;
   bool loading = true;
   bool saving = false;
+  bool pickingImage = false;
 
   @override
   void initState() {
     super.initState();
     loadProfile();
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    state.dispose();
+    lga.dispose();
+    ward.dispose();
+    community.dispose();
+    address.dispose();
+    phone.dispose();
+    super.dispose();
   }
 
   Future<void> loadProfile() async {
@@ -595,6 +612,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         community.text = data['community'] ?? '';
         address.text = data['address'] ?? '';
         phone.text = data['phone'] ?? '';
+        profileImageBase64 = data['profileImage'];
       } else {
         name.text = user.displayName ?? '';
         phone.text = user.phoneNumber ?? '';
@@ -607,6 +625,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> pickProfilePicture() async {
+    try {
+      setState(() => pickingImage = true);
+
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 400,
+        maxHeight: 400,
+        imageQuality: 50,
+      );
+
+      if (pickedFile == null) return;
+
+      final bytes = await pickedFile.readAsBytes();
+
+      if (bytes.length > 180 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Picture is too large. Please choose another picture.'),
+            ),
+          );
+        }
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          profileImageBase64 = base64Encode(bytes);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not select picture: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => pickingImage = false);
     }
   }
 
@@ -629,6 +690,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'community': community.text.trim(),
         'address': address.text.trim(),
         'phone': phone.text.trim(),
+        'profileImage': profileImageBase64,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
@@ -663,6 +725,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ImageProvider? picture;
+
+    if (profileImageBase64 != null &&
+        profileImageBase64!.isNotEmpty) {
+      try {
+        picture = MemoryImage(base64Decode(profileImageBase64!));
+      } catch (_) {
+        picture = null;
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('My Profile')),
       body: loading
@@ -670,14 +743,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const CircleAvatar(
-                  radius: 45,
-                  child: Icon(Icons.person, size: 50),
+                Center(
+                  child: CircleAvatar(
+                    radius: 55,
+                    backgroundImage: picture,
+                    child: picture == null
+                        ? const Icon(Icons.person, size: 55)
+                        : null,
+                  ),
                 ),
-                const SizedBox(height: 10),
-                const Center(
-                  child: Text('Profile Picture',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                Center(
+                  child: OutlinedButton.icon(
+                    onPressed: pickingImage ? null : pickProfilePicture,
+                    icon: const Icon(Icons.photo_library),
+                    label: Text(
+                      pickingImage ? 'Selecting picture...' : 'Choose Profile Picture',
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 field('Full Name', name),
@@ -707,4 +790,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
-      
