@@ -498,48 +498,133 @@ void openProfile() {
     );
   }
 
-  Widget _home() => ListView(
-        padding: const EdgeInsets.all(18),
+  
+Widget _home() => ListView(
+  padding: const EdgeInsets.all(18),
+  children: [
+    Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [forest, Color(0xFF267344)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [forest, Color(0xFF267344)]),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.agriculture, color: orange, size: 42),
-                SizedBox(height: 12),
-                Text('Welcome to AgroConnect',
-                    style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold)),
-                SizedBox(height: 8),
-                Text('Smart Farming, Better Harvest',
-                    style: TextStyle(color: Colors.white70, fontSize: 15)),
-                SizedBox(height: 12),
-                Text('Your cooperative is here to support your farming journey.',
-                    style: TextStyle(color: Colors.white, height: 1.4)),
-              ],
+          Icon(Icons.agriculture, color: orange, size: 42),
+          SizedBox(height: 12),
+          Text(
+            'Welcome to AgroConnect',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 18),
-          const Text('How can we help you today?',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          _actionCard(Icons.question_answer, 'Ask an agricultural question',
-              'Get guidance from the cooperative', () => setState(() => tab = 1)),
-          _actionCard(Icons.agriculture, 'Request mechanisation service',
-              'Ask about ploughing, threshing and other services', () => setState(() => tab = 1)),
-          _actionCard(Icons.video_library, 'Learn practical farming',
-              'Explore farming tips and demonstrations', () => setState(() => tab = 3)),
-          _actionCard(Icons.phone_in_talk, 'Call cooperative support',
-              '08089104414', callSupport),
-          const SizedBox(height: 10),
-          const Text('Unique MSP Cooperative Society – Wamba',
-              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+          SizedBox(height: 8),
+          Text(
+            'Smart Farming, Better Harvest',
+            style: TextStyle(color: Colors.white70, fontSize: 15),
+          ),
+          SizedBox(height: 12),
+          Text(
+            'Your cooperative is here to support your farming journey.',
+            style: TextStyle(color: Colors.white, height: 1.4),
+          ),
         ],
-      );
+      ),
+    ),
+    const SizedBox(height: 22),
+    const Text(
+      'Cooperative Announcements',
+      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    ),
+    const SizedBox(height: 10),
+    StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('announcements')
+          .orderBy('createdAt', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return const Text('Unable to load announcements right now.');
+        }
+
+        final announcements = snapshot.data?.docs ?? [];
+
+        if (announcements.isEmpty) {
+          return const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('There are no new announcements yet.'),
+            ),
+          );
+        }
+
+        return Column(
+          children: announcements.map((announcement) {
+            final data =
+                announcement.data() as Map<String, dynamic>;
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: const Icon(Icons.campaign, color: forest),
+                title: Text(
+                  data['title'] ?? 'Announcement',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(data['message'] ?? ''),
+              ),
+            );
+          }).toList(),
+        );
+      },
+    ),
+    const SizedBox(height: 18),
+    const Text(
+      'How can we help you today?',
+      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    ),
+    const SizedBox(height: 12),
+    _actionCard(
+      Icons.question_answer,
+      'Ask an agricultural question',
+      'Get guidance from the cooperative',
+      () => setState(() => tab = 1),
+    ),
+    _actionCard(
+      Icons.agriculture,
+      'Request mechanisation service',
+      'Ask about ploughing, threshing and other services',
+      () => setState(() => tab = 1),
+    ),
+    _actionCard(
+      Icons.video_library,
+      'Learn practical farming',
+      'Explore farming tips and demonstrations',
+      () => setState(() => tab = 3),
+    ),
+    _actionCard(
+      Icons.phone_in_talk,
+      'Call cooperative support',
+      '08089104414',
+      callSupport,
+    ),
+    const SizedBox(height: 10),
+    const Text(
+      'Unique MSP Cooperative Society – Wamba',
+      textAlign: TextAlign.center,
+      style: TextStyle(color: Colors.black54),
+    ),
+  ],
+);
 
   Widget _actionCard(IconData icon, String title, String subtitle, VoidCallback action) => Card(
         elevation: 0,
