@@ -663,10 +663,10 @@ Widget _home() => ListView(
               onPressed: submitRequest, icon: const Icon(Icons.send),
               label: const Text('Submit request')),
           const SizedBox(height: 10),
-          const Text('Requests are currently stored only on this device. Online sharing, member notifications, replies and video support will be connected after secure database setup.',
-              style: TextStyle(color: Colors.black54, fontSize: 12)),
-        ],
-      );
+          const Text(
+  'Your request will be shared with the cooperative. You can track its status and view responses under My Requests.',
+  style: TextStyle(color: Colors.black54, fontSize: 12),
+),
 
   
 Widget _requests() {
