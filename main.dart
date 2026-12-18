@@ -60,7 +60,27 @@ class AuthGate extends StatelessWidget {
             body: Center(child: CircularProgressIndicator(color: forest)),
           );
         }
-        if (snapshot.hasData) return const MainScreen();
+        if (snapshot.hasData) {
+  return FutureBuilder<DocumentSnapshot>(
+    future: FirebaseFirestore.instance
+        .collection('admins')
+        .doc(snapshot.data!.uid)
+        .get(),
+    builder: (context, adminSnapshot) {
+      if (adminSnapshot.connectionState == ConnectionState.waiting) {
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
+
+      if (adminSnapshot.hasData && adminSnapshot.data!.exists) {
+        return const AdminDashboard();
+      }
+
+      return const MainScreen();
+    },
+  );
+        }
         return const AuthScreen();
       },
     );
@@ -809,6 +829,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+class AdminDashboard extends StatelessWidget {
+  const AdminDashboard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Administrator Dashboard'),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () => FirebaseAuth.instance.signOut(),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'Unique MSP AgroConnect Administration',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          const Text('Manage cooperative members, farmers and support activities.'),
+          const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.verified_user, color: forest),
+              title: const Text('Approve Cooperative Members'),
+              subtitle: const Text('Review pending member registrations'),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.people, color: orange),
+              title: const Text('Registered Farmers and Members'),
+              subtitle: const Text('View user accounts'),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.question_answer, color: purple),
+              title: const Text('Farmer Requests'),
+              subtitle: const Text('View and manage farming questions'),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.campaign, color: forest),
+              title: const Text('Cooperative Announcements'),
+              subtitle: const Text('Share important information with farmers'),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
