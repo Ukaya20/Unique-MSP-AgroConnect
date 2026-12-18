@@ -1173,6 +1173,11 @@ class AdminDashboard extends StatelessWidget {
     trailing: const Icon(Icons.chevron_right),
   ),
 ),
+                  ],
+      ),
+    );
+  }
+}
 class RegisteredUsersScreen extends StatelessWidget {
   const RegisteredUsersScreen({super.key});
 
