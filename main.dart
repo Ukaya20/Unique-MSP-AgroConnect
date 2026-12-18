@@ -945,18 +945,21 @@ class AdminDashboard extends StatelessWidget {
   ),
 ),
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.campaign, color: forest),
-              title: const Text('Cooperative Announcements'),
-              subtitle: const Text('Share important information with farmers'),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+  child: ListTile(
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const CooperativeAnnouncementsScreen(),
+        ),
+      );
+    },
+    leading: const Icon(Icons.campaign, color: forest),
+    title: const Text('Cooperative Announcements'),
+    subtitle: const Text('Publish important information for farmers'),
+    trailing: const Icon(Icons.chevron_right),
+  ),
+),
 class RegisteredUsersScreen extends StatelessWidget {
   const RegisteredUsersScreen({super.key});
 
@@ -1354,6 +1357,224 @@ class FarmerRequestsScreen extends StatelessWidget {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class CooperativeAnnouncementsScreen extends StatefulWidget {
+  const CooperativeAnnouncementsScreen({super.key});
+
+  @override
+  State<CooperativeAnnouncementsScreen> createState() =>
+      _CooperativeAnnouncementsScreenState();
+}
+
+class _CooperativeAnnouncementsScreenState
+    extends State<CooperativeAnnouncementsScreen> {
+  final titleController = TextEditingController();
+  final messageController = TextEditingController();
+
+  bool publishing = false;
+
+  @override
+  void dispose() {
+    titleController.dispose();
+    messageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> publishAnnouncement() async {
+    if (titleController.text.trim().isEmpty ||
+        messageController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter an announcement title and message.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => publishing = true);
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      await FirebaseFirestore.instance
+          .collection('announcements')
+          .add({
+        'title': titleController.text.trim(),
+        'message': messageController.text.trim(),
+        'createdBy': user?.uid,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      titleController.clear();
+      messageController.clear();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Announcement published successfully.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Publishing failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => publishing = false);
+    }
+  }
+
+  Future<void> deleteAnnouncement(String id) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('announcements')
+          .doc(id)
+          .delete();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Announcement deleted.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete announcement: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Cooperative Announcements'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text(
+            'Publish New Announcement',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: titleController,
+            decoration: const InputDecoration(
+              labelText: 'Announcement title',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: messageController,
+            minLines: 3,
+            maxLines: 6,
+            decoration: const InputDecoration(
+              labelText: 'Announcement message',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: publishing ? null : publishAnnouncement,
+              icon: const Icon(Icons.campaign),
+              label: Text(
+                publishing ? 'Publishing...' : 'Publish Announcement',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: forest,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.all(14),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
+          const Text(
+            'Published Announcements',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('announcements')
+                .orderBy('createdAt', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return Text(
+                  'Error loading announcements: ${snapshot.error}',
+                );
+              }
+
+              final announcements = snapshot.data?.docs ?? [];
+
+              if (announcements.isEmpty) {
+                return const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('No announcements published yet.'),
+                  ),
+                );
+              }
+
+              return Column(
+                children: announcements.map((announcement) {
+                  final data = announcement.data()
+                      as Map<String, dynamic>;
+
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.campaign,
+                        color: forest,
+                      ),
+                      title: Text(
+                        data['title'] ?? 'Announcement',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(data['message'] ?? ''),
+                      trailing: IconButton(
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                        ),
+                        onPressed: () =>
+                            deleteAnnouncement(announcement.id),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
