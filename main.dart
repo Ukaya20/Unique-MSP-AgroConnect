@@ -869,6 +869,14 @@ class AdminDashboard extends StatelessWidget {
           ),
           Card(
             child: ListTile(
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const PendingMembersScreen(),
+      ),
+    );
+  },
               leading: const Icon(Icons.people, color: orange),
               title: const Text('Registered Farmers and Members'),
               subtitle: const Text('View user accounts'),
@@ -892,6 +900,118 @@ class AdminDashboard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class PendingMembersScreen extends StatelessWidget {
+  const PendingMembersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pending Members'),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('users')
+            .where('accountType', isEqualTo: 'Cooperative Member')
+            .where('status', isEqualTo: 'pending')
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Error: ${snapshot.error}'),
+            );
+          }
+
+          final members = snapshot.data?.docs ?? [];
+
+          if (members.isEmpty) {
+            return const Center(
+              child: Text('No pending cooperative members.'),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: members.length,
+            itemBuilder: (context, index) {
+              final member = members[index];
+              final data = member.data() as Map<String, dynamic>;
+
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data['fullName'] ?? 'No name',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text('Phone: ${data['phone'] ?? 'N/A'}'),
+                      Text('Email: ${data['email'] ?? 'N/A'}'),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          ElevatedButton(
+                            onPressed: () async {
+                              await member.reference.update({
+                                'status': 'approved',
+                              });
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Member approved successfully.'),
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text('Approve'),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () async {
+                              await member.reference.update({
+                                'status': 'rejected',
+                              });
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Member rejected.'),
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text('Reject'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
