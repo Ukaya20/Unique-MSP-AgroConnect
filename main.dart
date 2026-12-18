@@ -714,7 +714,8 @@ Widget _home() => ListView(
   'Your request will be shared with the cooperative. You can track its status and view responses under My Requests.',
   style: TextStyle(color: Colors.black54, fontSize: 12),
 ),
-
+        ],
+      );
   
 Widget _requests() {
   final user = FirebaseAuth.instance.currentUser;
