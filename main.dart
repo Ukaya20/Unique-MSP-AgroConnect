@@ -396,6 +396,28 @@ void openProfile() {
     final pages = [_home(), _ask(), _requests(), _learning()];
     return Scaffold(
       appBar: AppBar(
+                leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: StreamBuilder<DocumentSnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .doc(FirebaseAuth.instance.currentUser!.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              final data = snapshot.data?.data() as Map<String, dynamic>?;
+              final photo = data?['profileImage'] as String?;
+              return CircleAvatar(
+                backgroundColor: Colors.white,
+                backgroundImage: photo != null && photo.isNotEmpty
+                    ? MemoryImage(base64Decode(photo))
+                    : null,
+                child: photo == null || photo.isEmpty
+                    ? const Icon(Icons.person, color: forest)
+                    : null,
+              );
+            },
+          ),
+        ),
         title: const Text('Unique MSP AgroConnect',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
