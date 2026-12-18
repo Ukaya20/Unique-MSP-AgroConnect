@@ -587,6 +587,53 @@ Widget _home() => ListView(
         );
       },
     ),
+        StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(FirebaseAuth.instance.currentUser!.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || !snapshot.data!.exists) {
+          return const SizedBox.shrink();
+        }
+
+        final userData =
+            snapshot.data!.data() as Map<String, dynamic>;
+
+        if (userData['accountType'] != 'Cooperative Member' ||
+            userData['status'] != 'approved') {
+          return const SizedBox.shrink();
+        }
+
+        return Card(
+          color: const Color(0xFFE8F5E9),
+          child: ListTile(
+            leading: const Icon(
+              Icons.people,
+              color: forest,
+              size: 30,
+            ),
+            title: const Text(
+              'Farmer Requests',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: const Text(
+              'View farmers’ questions and provide assistance.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const FarmerRequestsScreen(),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    ),
     const SizedBox(height: 18),
     const Text(
       'How can we help you today?',
@@ -1504,18 +1551,20 @@ class FarmerRequestsScreen extends StatelessWidget {
                         ),
                         Text(response.toString()),
                       ],
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () => respondToFarmer(
-                            context,
-                            request.id,
-                          ),
-                          icon: const Icon(Icons.reply),
-                          label: const Text('Respond to Farmer'),
-                        ),
-                      ),
+                      if ((data['status'] ?? 'Pending') == 'Pending') ...[
+  const SizedBox(height: 12),
+  SizedBox(
+    width: double.infinity,
+    child: ElevatedButton.icon(
+      onPressed: () => respondToFarmer(
+        context,
+        request.id,
+      ),
+      icon: const Icon(Icons.reply),
+      label: const Text('Respond to Farmer'),
+    ),
+  ),
+],
                     ],
                   ),
                 ),
