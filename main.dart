@@ -1618,6 +1618,23 @@ class FarmerRequestsScreen extends StatelessWidget {
                       ),
                       Text(data['question'] ?? ''),
                       const SizedBox(height: 10),
+                      if ((data['imageUrl'] ?? '').toString().isNotEmpty) ...[
+  const Text(
+    'Attached Problem Picture:',
+    style: TextStyle(fontWeight: FontWeight.bold),
+  ),
+  const SizedBox(height: 8),
+  Image.network(
+    data['imageUrl'],
+    height: 200,
+    width: double.infinity,
+    fit: BoxFit.contain,
+    errorBuilder: (context, error, stackTrace) {
+      return const Text('Could not load attached picture.');
+    },
+  ),
+  const SizedBox(height: 10),
+],
                       Text(
                         'Status: ${data['status'] ?? 'Pending'}',
                         style: const TextStyle(
