@@ -357,6 +357,20 @@ class _MainScreenState extends State<MainScreen> {
   final questionController = TextEditingController();
   final List<Map<String, String>> requests = [];
   File? selectedRequestImage;
+  File? selectedRequestVideo;
+
+Future<void> pickRequestVideo() async {
+  final picked = await ImagePicker().pickVideo(
+    source: ImageSource.gallery,
+    maxDuration: const Duration(seconds: 60),
+  );
+
+  if (picked == null || !mounted) return;
+
+  setState(() {
+    selectedRequestVideo = File(picked.path);
+  });
+}
 Future<void> pickRequestImage() async {
   final picker = ImagePicker();
 
@@ -390,6 +404,30 @@ Future<void> pickRequestImage() async {
         const SnackBar(content: Text('Please call 08089104414.')),
       );
     }
+  }
+  Future<String?> uploadRequestVideo(File videoFile) async {
+  final uri = Uri.parse(
+    'https://api.cloudinary.com/v1_1/p58wssh2/video/upload',
+  );
+
+  final request = http.MultipartRequest('POST', uri)
+    ..fields['upload_preset'] = 'agroconnect_farmer_images'
+    ..files.add(
+      await http.MultipartFile.fromPath(
+        'file',
+        videoFile.path,
+      ),
+    );
+
+  final response = await request.send();
+  final responseData = await response.stream.bytesToString();
+  final result = jsonDecode(responseData);
+
+  if (response.statusCode == 200) {
+    return result['secure_url'] as String?;
+  }
+
+  throw Exception('Cloudinary video upload failed: $responseData');
   }
   Future<String?> uploadRequestImage(File imageFile) async {
   final uri = Uri.parse(
@@ -432,7 +470,15 @@ Future<void> submitRequest() async {
 
   try {
     String imageUrl = '';
+    String videoUrl = '';
+    if (selectedRequestVideo != null) {
+  final uploadedVideoUrl =
+      await uploadRequestVideo(selectedRequestVideo!);
 
+  if (uploadedVideoUrl != null) {
+    videoUrl = uploadedVideoUrl;
+  }
+    }
     if (selectedRequestImage != null) {
       final uploadedUrl =
           await uploadRequestImage(selectedRequestImage!);
@@ -449,6 +495,7 @@ Future<void> submitRequest() async {
       'phone': phoneController.text.trim(),
       'question': questionController.text.trim(),
       'imageUrl': imageUrl,
+          'videoUrl': videoUrl,
       'status': 'Pending',
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -457,12 +504,14 @@ Future<void> submitRequest() async {
 
     setState(() {
       requests.insert(0, {
+        'videoUrl': videoUrl,
         'name': nameController.text.trim(),
         'phone': phoneController.text.trim(),
         'question': questionController.text.trim(),
         'imageUrl': imageUrl,
       });
       selectedRequestImage = null;
+      selectedRequestVideo = null;
       tab = 2;
     });
 
@@ -769,7 +818,34 @@ OutlinedButton.icon(
   icon: const Icon(Icons.add_a_photo),
   label: const Text('Attach Problem Picture'),
 ),
+const SizedBox(height: 8),
 
+OutlinedButton.icon(
+  onPressed: pickRequestVideo,
+  icon: const Icon(Icons.video_library),
+  label: const Text('Attach Short Video (up to 60 seconds)'),
+),
+
+if (selectedRequestVideo != null)
+  Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      children: [
+        const Icon(Icons.video_file, color: purple),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Video selected: ${selectedRequestVideo!.path.split('/').last}',
+          ),
+        ),
+        IconButton(
+          onPressed: () => setState(() => selectedRequestVideo = null),
+          icon: const Icon(Icons.close),
+          tooltip: 'Remove video',
+        ),
+      ],
+    ),
+  ),
 if (selectedRequestImage != null)
   Padding(
     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1632,6 +1708,25 @@ class FarmerRequestsScreen extends StatelessWidget {
     errorBuilder: (context, error, stackTrace) {
       return const Text('Could not load attached picture.');
     },
+  ),
+  const SizedBox(height: 10),
+],
+                      if ((data['videoUrl'] ?? '').toString().isNotEmpty) ...[
+  const Text(
+    'Attached Problem Video:',
+    style: TextStyle(fontWeight: FontWeight.bold),
+  ),
+  const SizedBox(height: 8),
+  OutlinedButton.icon(
+    onPressed: () async {
+      final videoUri = Uri.parse(data['videoUrl'].toString());
+      await launchUrl(
+        videoUri,
+        mode: LaunchMode.externalApplication,
+      );
+    },
+    icon: const Icon(Icons.play_circle_outline),
+    label: const Text('Open / Play Farmer Video'),
   ),
   const SizedBox(height: 10),
 ],
