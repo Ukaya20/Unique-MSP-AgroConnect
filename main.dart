@@ -402,13 +402,32 @@ Future<void> pickRequestImage() async {
       ),
     );
     return;
+Future<void> submitRequest() async {
+  if (nameController.text.trim().isEmpty ||
+      phoneController.text.trim().isEmpty ||
+      questionController.text.trim().isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please enter your name, phone number and question.'),
+      ),
+    );
+    return;
   }
 
   final user = FirebaseAuth.instance.currentUser;
-
   if (user == null) return;
 
   try {
+    String imageUrl = '';
+
+    if (selectedRequestImage != null) {
+      final uploadedUrl =
+          await uploadRequestImage(selectedRequestImage!);
+      if (uploadedUrl != null) {
+        imageUrl = uploadedUrl;
+      }
+    }
+
     await FirebaseFirestore.instance
         .collection('farmer_requests')
         .add({
@@ -416,6 +435,7 @@ Future<void> pickRequestImage() async {
       'name': nameController.text.trim(),
       'phone': phoneController.text.trim(),
       'question': questionController.text.trim(),
+      'imageUrl': imageUrl,
       'status': 'Pending',
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -427,7 +447,9 @@ Future<void> pickRequestImage() async {
         'name': nameController.text.trim(),
         'phone': phoneController.text.trim(),
         'question': questionController.text.trim(),
+        'imageUrl': imageUrl,
       });
+      selectedRequestImage = null;
       tab = 2;
     });
 
