@@ -6,7 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:http/http.dart' as http;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -391,17 +391,30 @@ Future<void> pickRequestImage() async {
       );
     }
   }
+  Future<String?> uploadRequestImage(File imageFile) async {
+  final uri = Uri.parse(
+    'https://api.cloudinary.com/v1_1/p58wssh2/image/upload',
+  );
 
-  Future<void> submitRequest() async {
-  if (nameController.text.trim().isEmpty ||
-      phoneController.text.trim().isEmpty ||
-      questionController.text.trim().isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please enter your name, phone number and question.'),
+  final request = http.MultipartRequest('POST', uri)
+    ..fields['upload_preset'] = 'agroconnect_farmer_images'
+    ..files.add(
+      await http.MultipartFile.fromPath(
+        'file',
+        imageFile.path,
       ),
     );
-    return;
+
+  final response = await request.send();
+  final responseData = await response.stream.bytesToString();
+  final result = jsonDecode(responseData);
+
+  if (response.statusCode == 200) {
+    return result['secure_url'] as String?;
+  }
+
+  throw Exception('Cloudinary upload failed: $responseData');
+  }
 Future<void> submitRequest() async {
   if (nameController.text.trim().isEmpty ||
       phoneController.text.trim().isEmpty ||
