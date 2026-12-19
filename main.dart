@@ -781,9 +781,6 @@ if (selectedRequestImage != null)
   ),
 
 const SizedBox(height: 18),
-              decoration: const InputDecoration(labelText: 'Describe your question or problem',
-                  alignLabelWithHint: true)),
-          const SizedBox(height: 18),
           FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.black),
               onPressed: submitRequest, icon: const Icon(Icons.send),
