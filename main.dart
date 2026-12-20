@@ -1706,7 +1706,35 @@ class FarmerRequestsScreen extends StatelessWidget {
     style: TextStyle(fontWeight: FontWeight.bold),
   ),
   const SizedBox(height: 8),
-  Image.network(
+  GestureDetector(
+  onTap: () {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: Colors.black,
+          insetPadding: const EdgeInsets.all(10),
+          child: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 5,
+            child: Image.network(
+              data['imageUrl'],
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return const Center(
+                  child: Text(
+                    'Could not load attached picture.',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  },
+  child: Image.network(
     data['imageUrl'],
     height: 200,
     width: double.infinity,
@@ -1715,9 +1743,22 @@ class FarmerRequestsScreen extends StatelessWidget {
       return const Text('Could not load attached picture.');
     },
   ),
-  const SizedBox(height: 10),
-],
-                      if ((data['videoUrl'] ?? '').toString().isNotEmpty) ...[
+),
+const SizedBox(height: 10),
+                        OutlinedButton.icon(
+  onPressed: () async {
+    final imageUri = Uri.parse(data['imageUrl'].toString());
+    await launchUrl(
+      imageUri,
+      mode: LaunchMode.externalApplication,
+    );
+  },
+  icon: const Icon(Icons.download),
+  label: const Text('Download / Save Problem Picture'),
+),
+const SizedBox(height: 10),
+                      
+if ((data['videoUrl'] ?? '').toString().isNotEmpty) ...[
   const Text(
     'Attached Problem Video:',
     style: TextStyle(fontWeight: FontWeight.bold),
@@ -1734,8 +1775,21 @@ class FarmerRequestsScreen extends StatelessWidget {
     icon: const Icon(Icons.play_circle_outline),
     label: const Text('Open / Play Farmer Video'),
   ),
+  const SizedBox(height: 8),
+  OutlinedButton.icon(
+    onPressed: () async {
+      final videoUri = Uri.parse(data['videoUrl'].toString());
+      await launchUrl(
+        videoUri,
+        mode: LaunchMode.externalApplication,
+      );
+    },
+    icon: const Icon(Icons.download),
+    label: const Text('Download / Save Problem Video'),
+  ),
   const SizedBox(height: 10),
 ],
+
                       Text(
                         'Status: ${data['status'] ?? 'Pending'}',
                         style: const TextStyle(
