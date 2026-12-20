@@ -1012,8 +1012,7 @@ Widget _learning() {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Practical farming guides and demonstrations '
-            'from Unique MSP Cooperative Society.',
+            'Practical farming guides and demonstrations from Unique MSP Cooperative Society.',
           ),
           const SizedBox(height: 16),
 
@@ -1022,8 +1021,7 @@ Widget _learning() {
               child: Padding(
                 padding: EdgeInsets.all(18),
                 child: Text(
-                  'No lessons have been published yet. '
-                  'Please check again later.',
+                  'No lessons have been published yet. Please check again later.',
                 ),
               ),
             ),
@@ -1045,22 +1043,29 @@ Widget _learning() {
                 subtitle: Text(
                   data['description'] ?? '',
                 ),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                ),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => LessonViewerScreen(
-        title: data['title'] ?? 'Farming Lesson',
-        description: data['description'] ?? '',
-        mediaUrl: data['mediaUrl'] ?? '',
-        mediaType: data['mediaType'] ?? '',
-      ),
-    ),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => LessonViewerScreen(
+                        title: data['title'] ?? 'Farming Lesson',
+                        description: data['description'] ?? '',
+                        mediaUrl: data['mediaUrl'] ?? '',
+                        mediaType: data['mediaType'] ?? '',
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          }),
+        ],
+      );
+    },
   );
-},
+}
+
 void _info(String text) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text)),
