@@ -1049,20 +1049,18 @@ Widget _learning() {
                   Icons.chevron_right,
                 ),
                 onTap: () {
-                  _info(
-                    'Lesson details and media viewing '
-                    'will be connected next.',
-                  );
-                },
-              ),
-            );
-          }),
-        ],
-      );
-    },
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => LessonViewerScreen(
+        title: data['title'] ?? 'Farming Lesson',
+        description: data['description'] ?? '',
+        mediaUrl: data['mediaUrl'] ?? '',
+        mediaType: data['mediaType'] ?? '',
+      ),
+    ),
   );
-}
-
+},
 void _info(String text) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text)),
@@ -2162,3 +2160,74 @@ class _CooperativeAnnouncementsScreenState
     );
   }
 }
+class LessonViewerScreen extends StatelessWidget {
+  final String title;
+  final String description;
+  final String mediaUrl;
+  final String mediaType;
+
+  const LessonViewerScreen({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.mediaUrl,
+    required this.mediaType,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(description),
+          const SizedBox(height: 20),
+
+          if (mediaUrl.isNotEmpty && mediaType == 'image')
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                mediaUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Text('Unable to load lesson picture.');
+                },
+              ),
+            ),
+
+          if (mediaUrl.isNotEmpty && mediaType == 'video')
+            ElevatedButton.icon(
+              onPressed: () async {
+                final uri = Uri.parse(mediaUrl);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(
+                    uri,
+                    mode: LaunchMode.externalApplication,
+                  );
+                }
+              },
+              icon: const Icon(Icons.play_circle_fill),
+              label: const Text('Play Demonstration Video'),
+            ),
+
+          if (mediaUrl.isEmpty)
+            const Text('No picture or video attached to this lesson yet.'),
+        ],
+      ),
+    );
+  }
+}
+                
