@@ -1398,6 +1398,26 @@ class AdminDashboard extends StatelessWidget {
     trailing: const Icon(Icons.chevron_right),
   ),
 ),
+        
+Card(
+  child: ListTile(
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const LearningManagementScreen(),
+        ),
+      );
+    },
+    leading: const Icon(Icons.video_library, color: forest),
+    title: const Text('Manage Learning Centre'),
+    subtitle: const Text(
+      'Upload and publish farming lessons and demonstrations',
+    ),
+    trailing: const Icon(Icons.chevron_right),
+  ),
+),
+          
                   ],
       ),
     );
@@ -2230,4 +2250,369 @@ class LessonViewerScreen extends StatelessWidget {
     );
   }
 }
+class LearningManagementScreen extends StatefulWidget {
+  const LearningManagementScreen({super.key});
+
+  @override
+  State<LearningManagementScreen> createState() =>
+      _LearningManagementScreenState();
+}
+
+class _LearningManagementScreenState
+    extends State<LearningManagementScreen> {
+  final titleController = TextEditingController();
+  final descriptionController = TextEditingController();
+
+  String category = 'Crop Production';
+  String mediaType = 'image';
+
+  File? selectedMedia;
+  bool publishing = false;
+
+  final categories = [
+    'Crop Production',
+    'Pest and Disease Management',
+    'Mechanisation',
+    'Livestock Farming',
+    'Fish Farming',
+    'Soil Management',
+    'Agricultural Business',
+    'Other Farming Lessons',
+  ];
+
+  Future<void> pickMedia() async {
+    final picker = ImagePicker();
+
+    final picked = mediaType == 'image'
+        ? await picker.pickImage(
+            source: ImageSource.gallery,
+            imageQuality: 70,
+            maxWidth: 1200,
+          )
+        : await picker.pickVideo(
+            source: ImageSource.gallery,
+            maxDuration: const Duration(seconds: 60),
+          );
+
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      selectedMedia = File(picked.path);
+    });
+  }
+
+  Future<String> uploadLessonMedia(File file) async {
+    final endpoint = mediaType == 'image'
+        ? 'image'
+        : 'video';
+
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/p58wssh2/$endpoint/upload',
+    );
+
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['upload_preset'] = 'agroconnect_farmer_images'
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+        ),
+      );
+
+    final response = await request.send();
+    final responseData = await response.stream.bytesToString();
+    final result = jsonDecode(responseData);
+
+    if (response.statusCode == 200) {
+      return result['secure_url'] as String;
+    }
+
+    throw Exception('Media upload failed: $responseData');
+  }
+
+  Future<void> publishLesson() async {
+    if (titleController.text.trim().isEmpty ||
+        descriptionController.text.trim().isEmpty ||
+        selectedMedia == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Enter the lesson title and description, '
+            'and select a picture or video.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      publishing = true;
+    });
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        throw Exception('Please sign in again.');
+      }
+
+      final mediaUrl = await uploadLessonMedia(selectedMedia!);
+
+      await FirebaseFirestore.instance
+          .collection('learning_lessons')
+          .add({
+        'title': titleController.text.trim(),
+        'description': descriptionController.text.trim(),
+        'category': category,
+        'mediaType': mediaType,
+        'mediaUrl': mediaUrl,
+        'createdBy': user.uid,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      titleController.clear();
+      descriptionController.clear();
+
+      if (!mounted) return;
+
+      setState(() {
+        selectedMedia = null;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Lesson published successfully!'),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Publishing failed: $e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          publishing = false;
+        });
+      }
+    }
+  }
+
+  Future<void> deleteLesson(String lessonId) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('learning_lessons')
+          .doc(lessonId)
+          .delete();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Lesson deleted.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Delete failed: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    titleController.dispose();
+    descriptionController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Manage Learning Centre'),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'Publish Farming Lessons',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          TextField(
+            controller: titleController,
+            decoration: const InputDecoration(
+              labelText: 'Lesson Title',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: descriptionController,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Lesson Description',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          DropdownButtonFormField<String>(
+            value: category,
+            decoration: const InputDecoration(
+              labelText: 'Farming Category',
+              border: OutlineInputBorder(),
+            ),
+            items: categories.map((item) {
+              return DropdownMenuItem(
+                value: item,
+                child: Text(item),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() {
+                  category = value;
+                });
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+
+          DropdownButtonFormField<String>(
+            value: mediaType,
+            decoration: const InputDecoration(
+              labelText: 'Lesson Media Type',
+              border: OutlineInputBorder(),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'image',
+                child: Text('Picture'),
+              ),
+              DropdownMenuItem(
+                value: 'video',
+                child: Text('Demonstration Video'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setState(() {
+                  mediaType = value;
+                  selectedMedia = null;
+                });
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+
+          ElevatedButton.icon(
+            onPressed: pickMedia,
+            icon: const Icon(Icons.attach_file),
+            label: Text(
+              selectedMedia == null
+                  ? 'Select Lesson Picture or Video'
+                  : 'Media Selected - Choose Another',
+            ),
+          ),
+
+          if (selectedMedia != null)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                'Selected: ${selectedMedia!.path.split('/').last}',
+              ),
+            ),
+
+          const SizedBox(height: 16),
+
+          ElevatedButton.icon(
+            onPressed: publishing ? null : publishLesson,
+            icon: const Icon(Icons.publish),
+            label: Text(
+              publishing ? 'Publishing...' : 'Publish Lesson',
+            ),
+          ),
+
+          const Divider(height: 35),
+
+          const Text(
+            'Published Lessons',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('learning_lessons')
+                .orderBy('createdAt', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Text(
+                  'Unable to load published lessons.',
+                );
+              }
+
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (snapshot.data!.docs.isEmpty) {
+                return const Text(
+                  'No lessons published yet.',
+                );
+              }
+
+              return Column(
+                children: snapshot.data!.docs.map((lesson) {
+                  final data =
+                      lesson.data() as Map<String, dynamic>;
+
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.menu_book,
+                        color: forest,
+                      ),
+                      title: Text(data['title'] ?? ''),
+                      subtitle: Text(data['category'] ?? ''),
+                      trailing: IconButton(
+                        icon: const Icon(
+                          Icons.delete,
+                          color: Colors.red,
+                        ),
+                        onPressed: () {
+                          deleteLesson(lesson.id);
+                        },
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+    }
                 
