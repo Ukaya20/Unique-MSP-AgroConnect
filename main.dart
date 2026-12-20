@@ -1795,7 +1795,7 @@ if ((data['imageUrl'] ?? '').toString().isNotEmpty) ...[
       await downloadAttachment(
         context,
         data['imageUrl'].toString(),
-        'farmer_problem_picture',
+        'farmer_problem_picture_${request.id}',
         'jpg',
       );
     },
@@ -1827,7 +1827,7 @@ if ((data['videoUrl'] ?? '').toString().isNotEmpty) ...[
       await downloadAttachment(
         context,
         data['videoUrl'].toString(),
-        'farmer_problem_video',
+        'farmer_problem_video_${request.id}',
         'mp4',
       );
     },
