@@ -466,8 +466,14 @@ Future<void> submitRequest() async {
   }
 
   final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return;
-
+  if (user == null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Please sign in again before submitting your request.'),
+    ),
+  );
+  return;
+  }
   try {
     String imageUrl = '';
     String videoUrl = '';
