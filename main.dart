@@ -556,7 +556,7 @@ void openProfile() {
 }
   @override
   Widget build(BuildContext context) {
-    final pages = [_home(), _ask(), _requests(), _learning()];
+    final pages = [_home(), _ask(), _requests(), _learning(), _profile()];
     return Scaffold(
       appBar: AppBar(
                 leading: Padding(
@@ -602,6 +602,11 @@ void openProfile() {
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Ask for help'),
           NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'My requests'),
           NavigationDestination(icon: Icon(Icons.school_outlined), label: 'Learn'),
+          NavigationDestination(
+  icon: Icon(Icons.person_outline),
+  selectedIcon: Icon(Icons.person),
+  label: 'Profile',
+),
         ],
       ),
     );
@@ -1066,7 +1071,9 @@ Widget _learning() {
     },
   );
 }
-
+Widget _profile() {
+  return ProfileScreen();
+}
 void _info(String text) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text)),
