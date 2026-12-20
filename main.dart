@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:file_saver/file_saver.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1634,6 +1635,40 @@ class FarmerRequestsScreen extends StatelessWidget {
     }
   }
 
+Future<void> downloadAttachment(
+  BuildContext context,
+  String url,
+  String fileName,
+  String extension,
+) async {
+  try {
+    final response = await http.get(Uri.parse(url));
+
+    if (response.statusCode != 200) {
+      throw Exception('Download failed');
+    }
+
+    await FileSaver.instance.saveFile(
+      name: fileName,
+      bytes: response.bodyBytes,
+      fileType: extension == 'jpg' ? FileType.image : FileType.video,
+      mimeType: extension == 'jpg' ? MimeType.jpeg : MimeType.mp4,
+    );
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$fileName downloaded successfully')),
+      );
+    }
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Download failed: $e')),
+      );
+    }
+  }
+}
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
