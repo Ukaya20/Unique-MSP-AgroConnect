@@ -2186,8 +2186,6 @@ class _CooperativeAnnouncementsScreenState
     );
   }
 }
-class LessonViewerScreen extends StatelessWidget {
-  final String title;
 
 class LessonViewerScreen extends StatefulWidget {
   final String title;
