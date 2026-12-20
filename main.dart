@@ -2188,6 +2188,9 @@ class _CooperativeAnnouncementsScreenState
 }
 class LessonViewerScreen extends StatelessWidget {
   final String title;
+
+class LessonViewerScreen extends StatefulWidget {
+  final String title;
   final String description;
   final String mediaUrl;
   final String mediaType;
@@ -2201,10 +2204,57 @@ class LessonViewerScreen extends StatelessWidget {
   });
 
   @override
+  State<LessonViewerScreen> createState() =>
+      _LessonViewerScreenState();
+}
+
+class _LessonViewerScreenState
+    extends State<LessonViewerScreen> {
+  late VideoPlayerController videoController;
+  bool videoReady = false;
+  String videoError = '';
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.mediaType == 'video' &&
+        widget.mediaUrl.isNotEmpty) {
+      videoController =
+          VideoPlayerController.networkUrl(
+        Uri.parse(widget.mediaUrl),
+      );
+
+      videoController.initialize().then((_) {
+        if (mounted) {
+          setState(() {
+            videoReady = true;
+          });
+        }
+      }).catchError((error) {
+        if (mounted) {
+          setState(() {
+            videoError = 'Unable to load video. Check your internet connection.';
+          });
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.mediaType == 'video' &&
+        widget.mediaUrl.isNotEmpty) {
+      videoController.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(widget.title),
         backgroundColor: forest,
         foregroundColor: Colors.white,
       ),
@@ -2212,56 +2262,83 @@ class LessonViewerScreen extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         children: [
           Text(
-            title,
+            widget.title,
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 12),
-          Text(description),
+          Text(widget.description),
           const SizedBox(height: 20),
 
-          if (mediaUrl.isNotEmpty && mediaType == 'image')
+          if (widget.mediaUrl.isNotEmpty &&
+              widget.mediaType == 'image')
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: Image.network(
-                mediaUrl,
+                widget.mediaUrl,
                 fit: BoxFit.contain,
                 errorBuilder: (context, error, stackTrace) {
-                  return const Text('Unable to load lesson picture.');
+                  return const Text(
+                    'Unable to load lesson picture.',
+                  );
                 },
               ),
             ),
 
-          if (mediaUrl.isNotEmpty && mediaType == 'video')
-            ElevatedButton.icon(
-              onPressed: () async {
-                final uri = Uri.parse(mediaUrl);
-                if (await canLaunchUrl(uri)) {
-                  await launchUrl(
-                    uri,
-                    mode: LaunchMode.externalApplication,
-                  );
-                }
-              },
-              icon: const Icon(Icons.play_circle_fill),
-              label: const Text('Play Demonstration Video'),
-            ),
+          if (widget.mediaType == 'video' &&
+              widget.mediaUrl.isNotEmpty)
+            if (videoError.isNotEmpty)
+              Text(videoError)
+            else if (!videoReady)
+              const Center(
+                child: CircularProgressIndicator(),
+              )
+            else
+              Column(
+                children: [
+                  AspectRatio(
+                    aspectRatio:
+                        videoController.value.aspectRatio,
+                    child: VideoPlayer(videoController),
+                  ),
+                  VideoProgressIndicator(
+                    videoController,
+                    allowScrubbing: true,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                    ),
+                  ),
+                  IconButton(
+                    iconSize: 45,
+                    icon: Icon(
+                      videoController.value.isPlaying
+                          ? Icons.pause_circle
+                          : Icons.play_circle,
+                      color: forest,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        if (videoController.value.isPlaying) {
+                          videoController.pause();
+                        } else {
+                          videoController.play();
+                        }
+                      });
+                    },
+                  ),
+                ],
+              ),
 
-          if (mediaUrl.isEmpty)
-            const Text('No picture or video attached to this lesson yet.'),
+          if (widget.mediaUrl.isEmpty)
+            const Text(
+              'No picture or video attached to this lesson yet.',
+            ),
         ],
       ),
     );
   }
-}
-class LearningManagementScreen extends StatefulWidget {
-  const LearningManagementScreen({super.key});
-
-  @override
-  State<LearningManagementScreen> createState() =>
-      _LearningManagementScreenState();
 }
 
 class _LearningManagementScreenState
