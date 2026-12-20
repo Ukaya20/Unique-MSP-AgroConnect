@@ -559,6 +559,10 @@ void openProfile() {
     final pages = [_home(), _ask(), _requests(), _learning(), _profile()];
     return Scaffold(
       appBar: AppBar(
+  backgroundColor: forest,
+  foregroundColor: Colors.white,
+  elevation: 0,
+  centerTitle: false,
                 leading: Padding(
           padding: const EdgeInsets.all(8),
           child: StreamBuilder<DocumentSnapshot>(
@@ -593,7 +597,19 @@ void openProfile() {
     IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
 ],
       ),
-      body: pages[tab],
+      body: Container(
+  decoration: const BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Color(0xFFF1F8E9),
+        Color(0xFFF6F8F5),
+      ],
+    ),
+  ),
+  child: pages[tab],
+),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (v) => setState(() => tab = v),
@@ -678,7 +694,6 @@ Widget _home() => ListView(
   },
 ),
 const SizedBox(height: 16),
-
 Container(
   padding: const EdgeInsets.all(22),
   decoration: BoxDecoration(
@@ -711,6 +726,36 @@ Container(
         style: TextStyle(color: Colors.white, height: 1.4),
       ),
     ],
+  ),
+),
+
+const SizedBox(height: 18),
+
+TextField(
+  decoration: InputDecoration(
+    hintText: 'Search farming services and lessons...',
+    prefixIcon: const Icon(Icons.search, color: forest),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide.none,
+    ),
+  ),
+),
+
+const SizedBox(height: 18),
+
+TextField(
+  decoration: InputDecoration(
+    hintText: 'Search farming services and lessons...',
+    prefixIcon: const Icon(Icons.search, color: forest),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide.none,
+    ),
   ),
 ),
 
@@ -836,12 +881,48 @@ const Text(
       'Explore farming tips and demonstrations',
       () => setState(() => tab = 3),
     ),
-    _actionCard(
+    const SizedBox(height: 14),
+
+GridView.count(
+  crossAxisCount: 2,
+  shrinkWrap: true,
+  physics: const NeverScrollableScrollPhysics(),
+  crossAxisSpacing: 12,
+  mainAxisSpacing: 12,
+  childAspectRatio: 0.95,
+  children: [
+    _homeServiceCard(
+      Icons.question_answer,
+      'Ask for Help',
+      'Get farming guidance',
+      forest,
+      () => setState(() => tab = 1),
+    ),
+    _homeServiceCard(
+      Icons.agriculture,
+      'Mechanisation',
+      'Request farm services',
+      orange,
+      () => setState(() => tab = 1),
+    ),
+    _homeServiceCard(
+      Icons.school,
+      'Learning Centre',
+      'Explore farming lessons',
+      purple,
+      () => setState(() => tab = 3),
+    ),
+    _homeServiceCard(
       Icons.phone_in_talk,
-      'Call cooperative support',
+      'Call Support',
       '08089104414',
+      forest,
       callSupport,
     ),
+  ],
+),
+
+const SizedBox(height: 18),
     const SizedBox(height: 10),
     const Text(
       'Unique MSP Cooperative Society – Wamba',
@@ -851,19 +932,77 @@ const Text(
   ],
 );
 
-  Widget _actionCard(IconData icon, String title, String subtitle, VoidCallback action) => Card(
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 10),
-        child: ListTile(
-          leading: CircleAvatar(
-              backgroundColor: const Color(0xFFFFE8D1),
-              child: Icon(icon, color: purple)),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(subtitle),
-          trailing: const Icon(Icons.chevron_right, color: orange),
-          onTap: action,
+  
+Widget _homeServiceCard(
+  IconData icon,
+  String title,
+  String subtitle,
+  Color color,
+  VoidCallback action,
+) =>
+    Card(
+      elevation: 2,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: action,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircleAvatar(
+                radius: 25,
+                backgroundColor: color.withOpacity(0.12),
+                child: Icon(icon, color: color, size: 28),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: forest,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.black54,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
+      ),
+    );
+
+Widget _actionCard(
+  IconData icon,
+  String title,
+  String subtitle,
+  VoidCallback action,
+) =>
+    Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: const Color(0xFFFFE8D1),
+          child: Icon(icon, color: purple),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right, color: orange),
+        onTap: action,
+      ),
+    );
 
   Widget _ask() => ListView(
         padding: const EdgeInsets.all(18),
