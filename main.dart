@@ -978,28 +978,95 @@ Widget _requests() {
   );
 }
 
-  Widget _learning() => ListView(
+  
+Widget _learning() {
+  return StreamBuilder<QuerySnapshot>(
+    stream: FirebaseFirestore.instance
+        .collection('learning_lessons')
+        .orderBy('createdAt', descending: true)
+        .snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const Center(
+          child: Text('Unable to load lessons. Please try again.'),
+        );
+      }
+
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      }
+
+      final lessons = snapshot.data!.docs;
+
+      return ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          const Text('Farmer Learning Centre',
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const Text(
+            'Farmer Learning Centre',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 8),
-          const Text('Practical guides and videos from the cooperative will appear here when the learning library is connected.'),
+          const Text(
+            'Practical farming guides and demonstrations '
+            'from Unique MSP Cooperative Society.',
+          ),
           const SizedBox(height: 16),
-          _actionCard(Icons.grass, 'Crop production',
-              'Land preparation, planting and crop care',
-              () => _info('Crop production guides will be added by the cooperative.')),
-          _actionCard(Icons.bug_report_outlined, 'Pest and disease management',
-              'Identify problems and learn safe control practices',
-              () => _info('Pest and disease lessons will be added by the cooperative.')),
-          _actionCard(Icons.agriculture, 'Mechanisation demonstrations',
-              'Learn about equipment and field operations',
-              () => _info('Mechanisation videos will be added by the cooperative.')),
+
+          if (lessons.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(18),
+                child: Text(
+                  'No lessons have been published yet. '
+                  'Please check again later.',
+                ),
+              ),
+            ),
+
+          ...lessons.map((lesson) {
+            final data =
+                lesson.data() as Map<String, dynamic>;
+
+            return Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.play_circle_outline,
+                  color: forest,
+                  size: 35,
+                ),
+                title: Text(
+                  data['title'] ?? 'Farming Lesson',
+                ),
+                subtitle: Text(
+                  data['description'] ?? '',
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                ),
+                onTap: () {
+                  _info(
+                    'Lesson details and media viewing '
+                    'will be connected next.',
+                  );
+                },
+              ),
+            );
+          }),
         ],
       );
+    },
+  );
+}
 
-  void _info(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+void _info(String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
 }
       
 class ProfileScreen extends StatefulWidget {
