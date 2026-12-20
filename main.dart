@@ -2338,7 +2338,13 @@ class _LessonViewerScreenState
     );
   }
 }
+class LearningManagementScreen extends StatefulWidget {
+  const LearningManagementScreen({super.key});
 
+  @override
+  State<LearningManagementScreen> createState() =>
+      _LearningManagementScreenState();
+}
 class _LearningManagementScreenState
     extends State<LearningManagementScreen> {
   final titleController = TextEditingController();
