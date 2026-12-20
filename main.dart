@@ -1635,6 +1635,7 @@ class FarmerRequestsScreen extends StatelessWidget {
     }
   }
 
+
 Future<void> downloadAttachment(
   BuildContext context,
   String url,
@@ -1648,16 +1649,23 @@ Future<void> downloadAttachment(
       throw Exception('Download failed');
     }
 
-    await FileSaver.instance.saveFile(
-      name: fileName,
-      bytes: response.bodyBytes,
-      fileType: extension == 'jpg' ? FileType.image : FileType.video,
-      mimeType: extension == 'jpg' ? MimeType.jpeg : MimeType.mp4,
-    );
+    await FileSaver.instance.saveToDownloads(
+  name: fileName,
+  bytes: response.bodyBytes,
+  fileExtension: extension,
+  mimeType: extension == 'jpg'
+      ? MimeType.jpeg
+      : MimeType.mp4Video,
+  subfolder: 'Unique MSP AgroConnect',
+);
 
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$fileName downloaded successfully')),
+        SnackBar(
+          content: Text(
+            '$fileName saved to Downloads successfully.',
+          ),
+        ),
       );
     }
   } catch (e) {
@@ -1668,6 +1676,7 @@ Future<void> downloadAttachment(
     }
   }
 }
+
   
   @override
   Widget build(BuildContext context) {
@@ -1735,64 +1744,66 @@ Future<void> downloadAttachment(
                       ),
                       Text(data['question'] ?? ''),
                       const SizedBox(height: 10),
-                      if ((data['imageUrl'] ?? '').toString().isNotEmpty) ...[
+                      
+if ((data['imageUrl'] ?? '').toString().isNotEmpty) ...[
   const Text(
     'Attached Problem Picture:',
     style: TextStyle(fontWeight: FontWeight.bold),
   ),
   const SizedBox(height: 8),
   GestureDetector(
-  onTap: () {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return Dialog(
-          backgroundColor: Colors.black,
-          insetPadding: const EdgeInsets.all(10),
-          child: InteractiveViewer(
-            minScale: 0.5,
-            maxScale: 5,
-            child: Image.network(
-              data['imageUrl'],
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return const Center(
-                  child: Text(
-                    'Could not load attached picture.',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                );
-              },
+    onTap: () {
+      showDialog(
+        context: context,
+        builder: (context) {
+          return Dialog(
+            backgroundColor: Colors.black,
+            insetPadding: const EdgeInsets.all(10),
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 5,
+              child: Image.network(
+                data['imageUrl'],
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Center(
+                    child: Text(
+                      'Could not load attached picture.',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        );
-      },
-    );
-  },
-  child: Image.network(
-    data['imageUrl'],
-    height: 200,
-    width: double.infinity,
-    fit: BoxFit.contain,
-    errorBuilder: (context, error, stackTrace) {
-      return const Text('Could not load attached picture.');
+          );
+        },
+      );
     },
+    child: Image.network(
+      data['imageUrl'],
+      height: 200,
+      width: double.infinity,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) {
+        return const Text('Could not load attached picture.');
+      },
+    ),
   ),
-),
-const SizedBox(height: 10),
-                        OutlinedButton.icon(
-  onPressed: () async {
-    final imageUri = Uri.parse(data['imageUrl'].toString());
-    await launchUrl(
-      imageUri,
-      mode: LaunchMode.externalApplication,
-    );
-  },
-  icon: const Icon(Icons.download),
-  label: const Text('Download / Save Problem Picture'),
-),
-const SizedBox(height: 10),
-                      
+  const SizedBox(height: 10),
+  OutlinedButton.icon(
+    onPressed: () async {
+      await downloadAttachment(
+        context,
+        data['imageUrl'].toString(),
+        'farmer_problem_picture',
+        'jpg',
+      );
+    },
+    icon: const Icon(Icons.download),
+    label: const Text('Download / Save Problem Picture'),
+  ),
+  const SizedBox(height: 10),
+],
 if ((data['videoUrl'] ?? '').toString().isNotEmpty) ...[
   const Text(
     'Attached Problem Video:',
@@ -1813,10 +1824,11 @@ if ((data['videoUrl'] ?? '').toString().isNotEmpty) ...[
   const SizedBox(height: 8),
   OutlinedButton.icon(
     onPressed: () async {
-      final videoUri = Uri.parse(data['videoUrl'].toString());
-      await launchUrl(
-        videoUri,
-        mode: LaunchMode.externalApplication,
+      await downloadAttachment(
+        context,
+        data['videoUrl'].toString(),
+        'farmer_problem_video',
+        'mp4',
       );
     },
     icon: const Icon(Icons.download),
