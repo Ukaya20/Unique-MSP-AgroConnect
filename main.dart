@@ -616,42 +616,106 @@ void openProfile() {
 Widget _home() => ListView(
   padding: const EdgeInsets.all(18),
   children: [
-    Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [forest, Color(0xFF267344)],
-        ),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.agriculture, color: orange, size: 42),
-          SizedBox(height: 12),
-          Text(
-            'Welcome to AgroConnect',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
+    StreamBuilder<DocumentSnapshot>(
+  stream: FirebaseFirestore.instance
+      .collection('users')
+      .doc(FirebaseAuth.instance.currentUser!.uid)
+      .snapshots(),
+  builder: (context, snapshot) {
+    final data = snapshot.data?.data() as Map<String, dynamic>?;
+    final userName = data?['fullName'] ?? 'Farmer';
+    final photo = data?['profileImage'] as String?;
+
+    return Card(
+      elevation: 0,
+      color: const Color(0xFFE8F5E9),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            GestureDetector(
+              onTap: openProfile,
+              child: CircleAvatar(
+                radius: 32,
+                backgroundColor: Colors.white,
+                backgroundImage: photo != null && photo.isNotEmpty
+                    ? MemoryImage(base64Decode(photo))
+                    : null,
+                child: photo == null || photo.isEmpty
+                    ? const Icon(Icons.person, size: 35, color: forest)
+                    : null,
+              ),
             ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Smart Farming, Better Harvest',
-            style: TextStyle(color: Colors.white70, fontSize: 15),
-          ),
-          SizedBox(height: 12),
-          Text(
-            'Your cooperative is here to support your farming journey.',
-            style: TextStyle(color: Colors.white, height: 1.4),
-          ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Welcome back,',
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                  Text(
+                    userName,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: forest,
+                    ),
+                  ),
+                  const Text(
+                    'Smart Farming, Better Harvest',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.agriculture, color: orange, size: 30),
+          ],
+        ),
       ),
+    );
+  },
+),
+const SizedBox(height: 16),
+
+Container(
+  padding: const EdgeInsets.all(22),
+  decoration: BoxDecoration(
+    gradient: const LinearGradient(
+      colors: [forest, Color(0xFF267344)],
     ),
-    const SizedBox(height: 22),
-    const Text(
+    borderRadius: BorderRadius.circular(22),
+  ),
+  child: const Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(Icons.agriculture, color: orange, size: 42),
+      SizedBox(height: 12),
+      Text(
+        'Welcome to AgroConnect',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 23,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      SizedBox(height: 8),
+      Text(
+        'Smart Farming, Better Harvest',
+        style: TextStyle(color: Colors.white70, fontSize: 15),
+      ),
+      SizedBox(height: 12),
+      Text(
+        'Your cooperative is here to support your farming journey.',
+        style: TextStyle(color: Colors.white, height: 1.4),
+      ),
+    ],
+  ),
+),
+
+const SizedBox(height: 22),
+const Text(
       'Cooperative Announcements',
       style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
     ),
