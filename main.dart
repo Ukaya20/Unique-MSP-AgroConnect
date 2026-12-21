@@ -1497,7 +1497,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Center(
+                Card(
+  color: Colors.white,
+  elevation: 3,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(20),
+  ),
+  child: Padding(
+    padding: const EdgeInsets.all(20),
+    child: Column(
+      children: [
+        Center(
                   child: GestureDetector(
   onTap: () {
     if (picture != null) {
@@ -1526,6 +1536,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : null,
   ),
 ),
+          Text(
+  name.text,
+  style: const TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.bold,
+    color: forest,
+  ),
+),
+const SizedBox(height: 5),
+          const Text(
+  'Unique MSP Cooperative Member',
+  style: TextStyle(
+    color: Colors.grey,
+    fontSize: 13,
+  ),
+),
                 const SizedBox(height: 12),
                 Center(
                   child: OutlinedButton.icon(
@@ -1536,6 +1562,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
+                ],
+    ),
+  ),
+),
                 const SizedBox(height: 20),
                 field('Full Name', name),
                 DropdownButtonFormField<String>(
