@@ -573,26 +573,22 @@ void openProfile() {
             builder: (context, snapshot) {
               final data = snapshot.data?.data() as Map<String, dynamic>?;
               final photo = data?['profileImage'] as String?;
-              return CircleAvatar(
-                backgroundColor: Colors.white,
-                backgroundImage: photo != null && photo.isNotEmpty
-                    ? MemoryImage(base64Decode(photo))
-                    : null,
-                child: photo == null || photo.isEmpty
-                    ? const Icon(Icons.person, color: forest)
-                    : null,
-              );
-            },
-          ),
-        ),
+              return GestureDetector(
+  onTap: openProfile,
+  child: CircleAvatar(
+    backgroundColor: Colors.white,
+    backgroundImage: photo != null && photo.isNotEmpty
+        ? MemoryImage(base64Decode(photo))
+        : null,
+    child: photo == null || photo.isEmpty
+        ? const Icon(Icons.person, color: forest)
+        : null,
+  ),
+);
         title: const Text('Unique MSP AgroConnect',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
-  IconButton(
-    onPressed: openProfile,
-    icon: const Icon(Icons.person),
-    tooltip: 'Profile',
-  ),
+
   IconButton(onPressed: callSupport, icon: const Icon(Icons.call)),
     IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
 ],
@@ -730,10 +726,9 @@ Container(
 ),
 
 const SizedBox(height: 18),
-
 TextField(
   decoration: InputDecoration(
-    hintText: 'Search farming services and lessons...',
+    hintText: 'Search help, services, lessons...',
     prefixIcon: const Icon(Icons.search, color: forest),
     filled: true,
     fillColor: Colors.white,
@@ -742,22 +737,33 @@ TextField(
       borderSide: BorderSide.none,
     ),
   ),
+  onSubmitted: (value) {
+    final query = value.toLowerCase();
+
+    if (query.contains('learn') ||
+        query.contains('lesson') ||
+        query.contains('training')) {
+      setState(() => tab = 3);
+    } else if (query.contains('request') ||
+        query.contains('help') ||
+        query.contains('question') ||
+        query.contains('mechanisation') ||
+        query.contains('service')) {
+      setState(() => tab = 1);
+    } else if (query.contains('profile')) {
+      setState(() => tab = 4);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Try searching help, mechanisation, lessons or profile.',
+          ),
+        ),
+      );
+    }
+  },
 ),
 
-const SizedBox(height: 18),
-
-TextField(
-  decoration: InputDecoration(
-    hintText: 'Search farming services and lessons...',
-    prefixIcon: const Icon(Icons.search, color: forest),
-    filled: true,
-    fillColor: Colors.white,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide.none,
-    ),
-  ),
-),
 
 const SizedBox(height: 22),
 const Text(
@@ -1474,14 +1480,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Center(
-                  child: CircleAvatar(
-                    radius: 55,
-                    backgroundImage: picture,
-                    child: picture == null
-                        ? const Icon(Icons.person, size: 55)
-                        : null,
-                  ),
-                ),
+                  child: GestureDetector(
+  onTap: () {
+    if (picture != null) {
+      showDialog(
+        context: context,
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: InteractiveViewer(
+              child: CircleAvatar(
+                radius: 150,
+                backgroundImage: picture,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+  },
+  child: CircleAvatar(
+    radius: 55,
+    backgroundImage: picture,
+    child: picture == null
+        ? const Icon(Icons.person, size: 55)
+        : null,
+  ),
+),
                 const SizedBox(height: 12),
                 Center(
                   child: OutlinedButton.icon(
@@ -1515,6 +1541,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: const Icon(Icons.save),
                   label: Text(saving ? 'Saving...' : 'Save Profile'),
                 ),
+                  const SizedBox(height: 20),
+
+ElevatedButton.icon(
+  style: ElevatedButton.styleFrom(
+    backgroundColor: Colors.red.shade700,
+    foregroundColor: Colors.white,
+  ),
+  onPressed: () async {
+  await FirebaseAuth.instance.signOut();
+},
+  icon: const Icon(Icons.logout),
+  label: const Text('Logout'),
+),
               ],
             ),
     );
