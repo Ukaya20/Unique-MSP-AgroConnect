@@ -1449,16 +1449,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget field(String label, TextEditingController controller) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: forest, width: 2),
         ),
       ),
-    );
+    ),
+  );
   }
 
   @override
@@ -1570,10 +1587,27 @@ const SizedBox(height: 5),
                 field('Full Name', name),
                 DropdownButtonFormField<String>(
   value: country,
-  decoration: const InputDecoration(
-    labelText: 'Country',
-    border: OutlineInputBorder(),
+  decoration: InputDecoration(
+  labelText: 'Country',
+  filled: true,
+  fillColor: Colors.white,
+  contentPadding: const EdgeInsets.symmetric(
+    horizontal: 16,
+    vertical: 18,
   ),
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: Colors.grey.shade300),
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: Colors.grey.shade300),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(color: forest, width: 2),
+  ),
+),
   items: const [
     DropdownMenuItem(value: 'Nigeria', child: Text('Nigeria')),
     DropdownMenuItem(value: 'Ghana', child: Text('Ghana')),
@@ -1598,25 +1632,43 @@ const SizedBox(height: 5),
                 field('Residential Address', address),
                 field('Phone Number', phone),
                 const SizedBox(height: 10),
-                ElevatedButton.icon(
-                  onPressed: saving ? null : saveProfile,
-                  icon: const Icon(Icons.save),
-                  label: Text(saving ? 'Saving...' : 'Save Profile'),
-                ),
+                SizedBox(
+  width: double.infinity,
+  height: 52,
+  child: ElevatedButton.icon(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: forest,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+    onPressed: saving ? null : saveProfile,
+    icon: const Icon(Icons.save),
+    label: Text(saving ? 'Saving...' : 'Save Profile'),
+  ),
+),
                   const SizedBox(height: 20),
 
-ElevatedButton.icon(
-  style: ElevatedButton.styleFrom(
-    backgroundColor: Colors.red.shade700,
-    foregroundColor: Colors.white,
+SizedBox(
+  width: double.infinity,
+  height: 52,
+  child: ElevatedButton.icon(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: Colors.red.shade700,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+    onPressed: () async {
+      await FirebaseAuth.instance.signOut();
+    },
+    icon: const Icon(Icons.logout),
+    label: const Text('Logout'),
   ),
-  onPressed: () async {
-  await FirebaseAuth.instance.signOut();
-},
-  icon: const Icon(Icons.logout),
-  label: const Text('Logout'),
 ),
-                            ],
+                      ],
             ),
           ),
     );
