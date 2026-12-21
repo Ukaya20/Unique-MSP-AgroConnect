@@ -1342,6 +1342,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (data != null) {
         name.text = data['fullName'] ?? user.displayName ?? '';
+        country = data['country'] ?? 'Nigeria';
         state.text = data['state'] ?? '';
         lga.text = data['lga'] ?? '';
         ward.text = data['ward'] ?? '';
@@ -1353,6 +1354,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         name.text = user.displayName ?? '';
         phone.text = user.phoneNumber ?? '';
       }
+      
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1419,7 +1421,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .doc(user.uid)
           .set({
         'fullName': name.text.trim(),
-        'country': 'Nigeria',
+        'country': country,
         'state': state.text.trim(),
         'lga': lga.text.trim(),
         'ward': ward.text.trim(),
@@ -1473,10 +1475,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Profile')),
+      appBar: AppBar(
+  title: const Text('My Profile'),
+  backgroundColor: forest,
+  foregroundColor: Colors.white,
+  elevation: 0,
+),
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
+          : Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFFF1F8E9),
+          Color(0xFFF6F8F5),
+        ],
+      ),
+    ),
+            child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
                 Center(
@@ -1520,14 +1538,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 20),
                 field('Full Name', name),
-                const TextField(
-                  enabled: false,
-                  decoration: InputDecoration(
-                    labelText: 'Country',
-                    border: OutlineInputBorder(),
-                    hintText: 'Nigeria',
-                  ),
-                ),
+                DropdownButtonFormField<String>(
+  value: country,
+  decoration: const InputDecoration(
+    labelText: 'Country',
+    border: OutlineInputBorder(),
+  ),
+  items: const [
+    DropdownMenuItem(value: 'Nigeria', child: Text('Nigeria')),
+    DropdownMenuItem(value: 'Ghana', child: Text('Ghana')),
+    DropdownMenuItem(value: 'Cameroon', child: Text('Cameroon')),
+    DropdownMenuItem(value: 'Niger', child: Text('Niger')),
+    DropdownMenuItem(value: 'Chad', child: Text('Chad')),
+    DropdownMenuItem(value: 'Other', child: Text('Other')),
+  ],
+  onChanged: (value) {
+    if (value != null) {
+      setState(() {
+        country = value;
+      });
+    }
+  },
+),
                 const SizedBox(height: 14),
                 field('State', state),
                 field('Local Government Area (LGA)', lga),
@@ -1554,12 +1586,12 @@ ElevatedButton.icon(
   icon: const Icon(Icons.logout),
   label: const Text('Logout'),
 ),
-              ],
+                            ],
             ),
+          ),
     );
   }
 }
-
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
 
