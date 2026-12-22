@@ -1681,46 +1681,106 @@ class AdminDashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Administrator Dashboard'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => FirebaseAuth.instance.signOut(),
-          ),
-        ],
-      ),
+  title: const Text(
+    'Administrator Dashboard',
+    style: TextStyle(
+      color: Colors.white,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+  backgroundColor: forest,
+  foregroundColor: Colors.white,
+  elevation: 0,
+  actions: [
+    IconButton(
+      tooltip: 'Logout',
+      icon: const Icon(Icons.logout),
+      onPressed: () => FirebaseAuth.instance.signOut(),
+    ),
+  ],
+),
       body: ListView(
         padding: const EdgeInsets.all(18),
-        children: [
-          const Text(
-            'Unique MSP AgroConnect Administration',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+children: [
+  Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: forest,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Unique MSP AgroConnect',
+          style: TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Manage cooperative members, farmers and support activities.',
+        ),
+        SizedBox(height: 8),
+        Text(
+          'Administration Dashboard',
+          style: TextStyle(
+            fontSize: 15,
+            color: Colors.white70,
           ),
-          const SizedBox(height: 20),
+        ),
+        SizedBox(height: 8),
+        Text(
+          'Manage cooperative members, farmers and support activities.',
+          style: TextStyle(color: Colors.white),
+        ),
+      ],
+    ),
+  ),
+  const SizedBox(height: 20),
 
           Card(
-            child: ListTile(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const PendingMembersScreen(),
-                  ),
-                );
-              },
-              leading: const Icon(Icons.verified_user, color: forest),
-              title: const Text('Approve Cooperative Members'),
-              subtitle: const Text('Review pending member registrations'),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-
-          Card(
+  elevation: 2,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  ),
   child: ListTile(
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 18,
+      vertical: 10,
+    ),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const PendingMembersScreen(),
+        ),
+      );
+    },
+    leading: const CircleAvatar(
+      backgroundColor: Color(0xFFE8F5E9),
+      child: Icon(Icons.verified_user, color: forest),
+    ),
+    title: const Text(
+      'Approve Cooperative Members',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
+    subtitle: const Text('Review pending member registrations'),
+    trailing: const Icon(Icons.chevron_right, color: forest),
+  ),
+),
+
+          Card(
+  elevation: 2,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  ),
+  child: ListTile(
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 18,
+      vertical: 10,
+    ),
     onTap: () {
       Navigator.push(
         context,
@@ -1729,14 +1789,29 @@ class AdminDashboard extends StatelessWidget {
         ),
       );
     },
-    leading: const Icon(Icons.people, color: orange),
-    title: const Text('Registered Farmers and Members'),
+    leading: const CircleAvatar(
+      backgroundColor: Color(0xFFFFF3E0),
+      child: Icon(Icons.people, color: orange),
+    ),
+    title: const Text(
+      'Registered Farmers and Members',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
     subtitle: const Text('View user accounts'),
-    trailing: const Icon(Icons.chevron_right),
+    trailing: const Icon(Icons.chevron_right, color: forest),
   ),
 ),
           Card(
+  elevation: 2,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  ),
   child: ListTile(
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 18,
+      vertical: 10,
+    ),
     onTap: () {
       Navigator.push(
         context,
@@ -1745,14 +1820,29 @@ class AdminDashboard extends StatelessWidget {
         ),
       );
     },
-    leading: const Icon(Icons.question_answer, color: purple),
-    title: const Text('Farmer Requests'),
+    leading: const CircleAvatar(
+      backgroundColor: Color(0xFFF3E5F5),
+      child: Icon(Icons.question_answer, color: purple),
+    ),
+    title: const Text(
+      'Farmer Requests',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
     subtitle: const Text('View and respond to farming questions'),
-    trailing: const Icon(Icons.chevron_right),
+    trailing: const Icon(Icons.chevron_right, color: forest),
   ),
 ),
           Card(
+  elevation: 2,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  ),
   child: ListTile(
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 18,
+      vertical: 10,
+    ),
     onTap: () {
       Navigator.push(
         context,
@@ -1761,15 +1851,30 @@ class AdminDashboard extends StatelessWidget {
         ),
       );
     },
-    leading: const Icon(Icons.campaign, color: forest),
-    title: const Text('Cooperative Announcements'),
+    leading: const CircleAvatar(
+      backgroundColor: Color(0xFFE8F5E9),
+      child: Icon(Icons.campaign, color: forest),
+    ),
+    title: const Text(
+      'Cooperative Announcements',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
     subtitle: const Text('Publish important information for farmers'),
-    trailing: const Icon(Icons.chevron_right),
+    trailing: const Icon(Icons.chevron_right, color: forest),
   ),
 ),
         
 Card(
+  elevation: 2,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  ),
   child: ListTile(
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 18,
+      vertical: 10,
+    ),
     onTap: () {
       Navigator.push(
         context,
@@ -1778,16 +1883,21 @@ Card(
         ),
       );
     },
-    leading: const Icon(Icons.video_library, color: forest),
-    title: const Text('Manage Learning Centre'),
+    leading: const CircleAvatar(
+      backgroundColor: Color(0xFFE8F5E9),
+      child: Icon(Icons.video_library, color: forest),
+    ),
+    title: const Text(
+      'Manage Learning Centre',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
     subtitle: const Text(
       'Upload and publish farming lessons and demonstrations',
     ),
-    trailing: const Icon(Icons.chevron_right),
+    trailing: const Icon(Icons.chevron_right, color: forest),
   ),
 ),
-          
-                  ],
+          ],
       ),
     );
   }
