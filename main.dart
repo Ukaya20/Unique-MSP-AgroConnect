@@ -209,6 +209,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+  backgroundColor: const Color(0xFFF1F8E9),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(22),
@@ -253,22 +254,44 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(height: 20),
             if (isRegister) ...[
               TextField(
-                controller: name,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Full name'),
-              ),
+  controller: name,
+  textCapitalization: TextCapitalization.words,
+  decoration: InputDecoration(
+    labelText: 'Full name',
+    prefixIcon: const Icon(Icons.person, color: forest),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+    ),
+  ),
+),
               const SizedBox(height: 12),
               TextField(
-                controller: phone,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone number'),
-              ),
+  controller: phone,
+  keyboardType: TextInputType.phone,
+  decoration: InputDecoration(
+    labelText: 'Phone number',
+    prefixIcon: const Icon(Icons.phone, color: forest),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+    ),
+  ),
+),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
   value: accountType,
-  decoration: const InputDecoration(
-    labelText: 'Select account type',
+  decoration: InputDecoration(
+  labelText: 'Select account type',
+  prefixIcon: const Icon(Icons.agriculture, color: forest),
+  filled: true,
+  fillColor: Colors.white,
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
   ),
+),
   items: const [
     DropdownMenuItem(
       value: 'Farmer',
@@ -293,58 +316,95 @@ const Text(
 const SizedBox(height: 12),
             ],
             TextField(
-              controller: email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email address'),
-            ),
+  controller: email,
+  keyboardType: TextInputType.emailAddress,
+  decoration: InputDecoration(
+    labelText: 'Email address',
+    prefixIcon: const Icon(Icons.email, color: forest),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+    ),
+  ),
+),
             const SizedBox(height: 12),
             TextField(
-              controller: password,
-              obscureText: !showPassword,
-              decoration: InputDecoration(
-                labelText: 'Password (at least 6 characters)',
-                suffixIcon: IconButton(
-                  onPressed: () => setState(() => showPassword = !showPassword),
-                  icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: forest,
-                padding: const EdgeInsets.all(15),
-              ),
-              onPressed: busy ? null : submit,
-              child: busy
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : Text(isRegister ? 'Create account' : 'Sign in'),
-            ),
-            TextButton(
-              onPressed: busy ? null : () => setState(() => isRegister = !isRegister),
-              child: Text(isRegister
-                  ? 'Already registered? Sign in'
-                  : 'New to AgroConnect? Create an account'),
-            ),
-            if (!isRegister)
-              TextButton(
-                onPressed: resetPassword,
-                child: const Text('Forgot password? Reset it',
-                    style: TextStyle(color: purple)),
-              ),
-            const SizedBox(height: 14),
-            const Text(
-              'Cooperative support: 08089104414',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: forest, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
+  controller: password,
+  obscureText: !showPassword,
+  decoration: InputDecoration(
+    labelText: 'Password (at least 6 characters)',
+    prefixIcon: const Icon(Icons.lock, color: forest),
+    suffixIcon: IconButton(
+      onPressed: () => setState(() => showPassword = !showPassword),
+      icon: Icon(
+        showPassword ? Icons.visibility_off : Icons.visibility,
+        color: forest,
       ),
-    );
-  }
+    ),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+    ),
+  ),
+),
+            const SizedBox(height: 18),
+            SizedBox(
+  width: double.infinity,
+  height: 54,
+  child: FilledButton(
+    style: FilledButton.styleFrom(
+      backgroundColor: forest,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+    onPressed: busy ? null : submit,
+    child: busy
+        ? const CircularProgressIndicator(color: Colors.white)
+        : Text(
+            isRegister ? 'Create Account' : 'Sign In',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+  ),
+),
+const SizedBox(height: 12),
+TextButton(
+  onPressed: busy ? null : () => setState(() => isRegister = !isRegister),
+  child: Text(
+    isRegister
+        ? 'Already registered? Sign in'
+        : 'New to AgroConnect? Create an account',
+  ),
+),
+if (!isRegister)
+  TextButton(
+    onPressed: resetPassword,
+    child: const Text(
+      'Forgot password? Reset it',
+      style: TextStyle(color: purple),
+    ),
+  ),
+const SizedBox(height: 14),
+const Text(
+  'Cooperative support: 08089104414',
+  textAlign: TextAlign.center,
+  style: TextStyle(
+    color: forest,
+    fontWeight: FontWeight.w600,
+  ),
+),
+],
+),
+),
+);
 }
-
+}
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
