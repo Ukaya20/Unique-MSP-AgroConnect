@@ -99,6 +99,7 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   bool isRegister = false;
+  bool acceptedTerms = false;
   bool busy = false;
   bool showPassword = false;
   String accountType = 'Farmer';
@@ -125,6 +126,10 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> submit() async {
+        if (isRegister && !acceptedTerms) {
+      message('Please accept the Terms & Conditions and Privacy Policy before registering.');
+      return;
+        }
     if (email.text.trim().isEmpty || password.text.length < 6) {
       message('Enter your email and a password of at least 6 characters.');
       return;
@@ -153,6 +158,8 @@ class _AuthScreenState extends State<AuthScreen> {
   'accountType': accountType,
   'status': accountType == 'Farmer' ? 'approved' : 'pending',
   'createdAt': FieldValue.serverTimestamp(),
+  'acceptedTerms': true,
+  'acceptedTermsAt': FieldValue.serverTimestamp(),
 });
         message('Account created. You can now sign in.');
       } else {
@@ -349,7 +356,84 @@ const SizedBox(height: 12),
     ),
   ),
 ),
-            const SizedBox(height: 18),
+            if (isRegister)
+  TextButton(
+    onPressed: () {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Terms & Conditions'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Welcome to Unique MSP AgroConnect.\n\n'
+              '1. AgroConnect connects farmers and cooperative members with farming support, mechanisation services and agricultural learning.\n\n'
+              '2. Users must provide accurate registration and profile information.\n\n'
+              '3. Cooperative Member accounts require administrator approval.\n\n'
+              '4. Users must not post false, abusive or unlawful content or misuse the platform.\n\n'
+              '5. Farmers should use good judgement when applying farming advice. AgroConnect does not guarantee specific farming results.\n\n'
+              '6. Access may be restricted for misuse or violation of these terms.\n\n'
+              '7. By creating an account, you agree to these Terms & Conditions.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    },
+    child: const Text('Read Terms & Conditions'),
+  ),
+            if (isRegister)
+  TextButton(
+    onPressed: () {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Privacy Policy'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Unique MSP AgroConnect respects the privacy of its users.\n\n'
+              '1. We collect information such as name, phone number, email address and profile details to provide our services.\n\n'
+              '2. Information is used for account management, farmer support, cooperative services and agricultural learning.\n\n'
+              '3. Profile information and farming requests may be accessible to authorized administrators and approved cooperative members where necessary to provide support.\n\n'
+              '4. We do not ask users to share their passwords with anyone.\n\n'
+              '5. Users should keep their login details secure and provide accurate information.\n\n'
+              '6. We take reasonable steps to protect user information, but no online system can guarantee absolute security.\n\n'
+              '7. By registering, you acknowledge this Privacy Policy.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    },
+    child: const Text('Read Privacy Policy'),
+  ),
+            if (isRegister)
+  CheckboxListTile(
+    value: acceptedTerms,
+    onChanged: busy
+        ? null
+        : (value) {
+            setState(() {
+              acceptedTerms = value ?? false;
+            });
+          },
+    controlAffinity: ListTileControlAffinity.leading,
+    activeColor: forest,
+    title: const Text(
+      'I agree to the Terms & Conditions and Privacy Policy.',
+      style: TextStyle(fontSize: 13),
+    ),
+  ),
+const SizedBox(height: 18),
             SizedBox(
   width: double.infinity,
   height: 54,
@@ -361,7 +445,7 @@ const SizedBox(height: 12),
         borderRadius: BorderRadius.circular(14),
       ),
     ),
-    onPressed: busy ? null : submit,
+    onPressed: busy || (isRegister && !acceptedTerms) ? null : submit,
     child: busy
         ? const CircularProgressIndicator(color: Colors.white)
         : Text(
