@@ -2053,8 +2053,17 @@ class RegisteredUsersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Registered Users'),
-      ),
+  title: const Text(
+    'Registered Users',
+    style: TextStyle(
+      color: Colors.white,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+  backgroundColor: forest,
+  foregroundColor: Colors.white,
+  elevation: 0,
+),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('users')
