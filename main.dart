@@ -2104,33 +2104,85 @@ class RegisteredUsersScreen extends StatelessWidget {
               final status = data['status'] ?? 'Unknown';
 
               return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: forest,
-                    child: Icon(
-                      accountType == 'Farmer'
-                          ? Icons.agriculture
-                          : Icons.people,
-                      color: Colors.white,
-                    ),
-                  ),
-                  title: Text(
-                    fullName,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Phone: $phone\n'
-                    'Email: $email\n'
-                    'Account: $accountType\n'
-                    'Status: $status',
-                  ),
-                  isThreeLine: true,
-                ),
-              );
-            },
+  margin: const EdgeInsets.only(bottom: 12),
+  elevation: 2,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  ),
+  child: ListTile(
+    contentPadding: const EdgeInsets.all(14),
+    leading: CircleAvatar(
+      radius: 26,
+      backgroundColor: forest,
+      child: Icon(
+        accountType == 'Farmer'
+            ? Icons.agriculture
+            : Icons.people,
+        color: Colors.white,
+      ),
+    ),
+    title: Text(
+      fullName,
+      style: const TextStyle(
+        fontWeight: FontWeight.bold,
+        color: forest,
+      ),
+    ),
+    subtitle: Text(
+      '$accountType • $status\n$phone',
+    ),
+    trailing: TextButton(
+      onPressed: () {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(
+              fullName,
+              style: const TextStyle(
+                color: forest,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Email: $email'),
+                  Text('Phone: $phone'),
+                  Text('Account Type: $accountType'),
+                  Text('Status: $status'),
+                  Text('Country: ${data['country'] ?? 'Not provided'}'),
+                  Text('State: ${data['state'] ?? 'Not provided'}'),
+                  Text('LGA: ${data['lga'] ?? 'Not provided'}'),
+                  Text('Ward: ${data['ward'] ?? 'Not provided'}'),
+                  Text('Community: ${data['community'] ?? 'Not provided'}'),
+                  Text('Address: ${data['address'] ?? 'Not provided'}'),
+                  Text('Registered: ${data['createdAt'] ?? 'Not available'}'),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+      },
+      child: const Text(
+        'View Details',
+        style: TextStyle(
+          color: forest,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    ),
+  ),
+);
+           },
           );
         },
       ),
