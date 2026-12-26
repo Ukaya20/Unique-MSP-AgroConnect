@@ -751,22 +751,41 @@ void openProfile() {
   child: pages[tab],
 ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (v) => setState(() => tab = v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Ask for help'),
-          NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'My requests'),
-          NavigationDestination(icon: Icon(Icons.school_outlined), label: 'Learn'),
-          NavigationDestination(
-  icon: Icon(Icons.person_outline),
-  selectedIcon: Icon(Icons.person),
-  label: 'Profile',
+  backgroundColor: Colors.white,
+  indicatorColor: const Color(0xFFDCEED8),
+  elevation: 3,
+  height: 70,
+  selectedIndex: tab,
+  onDestinationSelected: (v) => setState(() => tab = v),
+  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+  destinations: const [
+    NavigationDestination(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home, color: forest),
+      label: 'Home',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.support_agent_outlined),
+      selectedIcon: Icon(Icons.support_agent, color: forest),
+      label: 'Ask for Help',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.assignment_outlined),
+      selectedIcon: Icon(Icons.assignment, color: forest),
+      label: 'My Requests',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.school_outlined),
+      selectedIcon: Icon(Icons.school, color: forest),
+      label: 'Learn',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.person_outline),
+      selectedIcon: Icon(Icons.person, color: forest),
+      label: 'Profile',
+    ),
+  ],
 ),
-        ],
-      ),
-    );
-  }
 
   
 Widget _home() => ListView(
