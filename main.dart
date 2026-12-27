@@ -508,7 +508,7 @@ class _MainScreenState extends State<MainScreen> {
 Future<void> pickRequestVideo() async {
   final picked = await ImagePicker().pickVideo(
     source: ImageSource.gallery,
-    maxDuration: const Duration(seconds: 60),
+    maxDuration: const Duration(minutes: 5),
   );
 
   if (picked == null || !mounted) return;
@@ -3158,7 +3158,7 @@ class _LearningManagementScreenState
           )
         : await picker.pickVideo(
             source: ImageSource.gallery,
-            maxDuration: const Duration(seconds: 60),
+            maxDuration: const Duration(minutes: 5),
           );
 
     if (picked == null || !mounted) return;
