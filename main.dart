@@ -708,27 +708,31 @@ void openProfile() {
   elevation: 0,
   centerTitle: false,
                 leading: Padding(
-          padding: const EdgeInsets.all(8),
-          child: StreamBuilder<DocumentSnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('users')
-                .doc(FirebaseAuth.instance.currentUser!.uid)
-                .snapshots(),
-            builder: (context, snapshot) {
-              final data = snapshot.data?.data() as Map<String, dynamic>?;
-              final photo = data?['profileImage'] as String?;
-              return GestureDetector(
-  onTap: openProfile,
-  child: CircleAvatar(
-    backgroundColor: Colors.white,
-    backgroundImage: photo != null && photo.isNotEmpty
-        ? MemoryImage(base64Decode(photo))
-        : null,
-    child: photo == null || photo.isEmpty
-        ? const Icon(Icons.person, color: forest)
-        : null,
+  padding: const EdgeInsets.all(8),
+  child: StreamBuilder<DocumentSnapshot>(
+    stream: FirebaseFirestore.instance
+        .collection('users')
+        .doc(FirebaseAuth.instance.currentUser!.uid)
+        .snapshots(),
+    builder: (context, snapshot) {
+      final data = snapshot.data?.data() as Map<String, dynamic>?;
+      final photo = data?['profileImage'] as String?;
+
+      return GestureDetector(
+        onTap: openProfile,
+        child: CircleAvatar(
+          backgroundColor: Colors.white,
+          backgroundImage: photo != null && photo.isNotEmpty
+              ? MemoryImage(base64Decode(photo))
+              : null,
+          child: photo == null || photo.isEmpty
+              ? const Icon(Icons.person, color: forest)
+              : null,
+        ),
+      );
+    },
   ),
-);
+),
         title: const Text('Unique MSP AgroConnect',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
@@ -784,10 +788,11 @@ void openProfile() {
       selectedIcon: Icon(Icons.person, color: forest),
       label: 'Profile',
     ),
-  ],
+    ],
 ),
+),
+}
 
-  
 Widget _home() => ListView(
   padding: const EdgeInsets.all(18),
   children: [
@@ -1467,7 +1472,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final community = TextEditingController();
   final address = TextEditingController();
   final phone = TextEditingController();
-
+  String country = 'Nigeria';
   String? profileImageBase64;
   bool loading = true;
   bool saving = false;
@@ -1708,7 +1713,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
   },
-  child: CircleAvatar(
+    child: CircleAvatar(
     radius: 55,
     backgroundImage: picture,
     child: picture == null
@@ -1716,7 +1721,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : null,
   ),
 ),
-          Text(
+),
+Text(
   name.text,
   style: const TextStyle(
     fontSize: 20,
@@ -1812,6 +1818,79 @@ const SizedBox(height: 5),
   ),
 ),
                   const SizedBox(height: 20),
+        Card(
+  color: Colors.white,
+  elevation: 3,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(18),
+  ),
+  child: Padding(
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Social & Community',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: forest,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Connect with Unique MSP Cooperative Society.',
+        ),
+        const SizedBox(height: 16),
+
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1877F2),
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.facebook),
+            label: const Text('Visit Us on Facebook'),
+            onPressed: () async {
+              final uri = Uri.parse(
+                'https://www.facebook.com/profile.php?id=61573242241581',
+              );
+              await launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
+            },
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF25D366),
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.chat),
+            label: const Text('Join Our WhatsApp Community'),
+            onPressed: () async {
+              final uri = Uri.parse(
+                'https://chat.whatsapp.com/Eea4uY1VjpJFwCDtiCEXyt?s=cl&p=a&iam=2',
+              );
+              await launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+const SizedBox(height: 20),
 
 SizedBox(
   width: double.infinity,
@@ -2178,7 +2257,11 @@ class RegisteredUsersScreen extends StatelessWidget {
                   Text('Ward: ${data['ward'] ?? 'Not provided'}'),
                   Text('Community: ${data['community'] ?? 'Not provided'}'),
                   Text('Address: ${data['address'] ?? 'Not provided'}'),
-                  Text('Registered: ${data['createdAt'] ?? 'Not available'}'),
+                  Text(
+  'Registered: ${data['createdAt'] is Timestamp
+      ? (data['createdAt'] as Timestamp).toDate().toString().split('.')[0]
+      : 'Not available'}',
+),
                 ],
               ),
             ),
@@ -3398,5 +3481,5 @@ class _LearningManagementScreenState
       ),
     );
   }
-    }
+}
                 
