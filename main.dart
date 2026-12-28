@@ -799,15 +799,17 @@ void openProfile() {
       selectedIcon: Icon(Icons.school, color: forest),
       label: 'Learn',
     ),
-    NavigationDestination(
+        NavigationDestination(
       icon: Icon(Icons.person_outline),
       selectedIcon: Icon(Icons.person, color: forest),
       label: 'Profile',
     ),
-    ],
+  ],
 ),
-),
+);
 }
+
+Widget _home() => ListView(
 
 Widget _home() => ListView(
   padding: const EdgeInsets.all(18),
