@@ -2340,8 +2340,11 @@ class _FarmerMarketplaceScreenState
                 final products = snapshot.data?.docs ?? [];
 
                 final filteredProducts = products.where((doc) {
-                  final product =
-                      doc.data() as Map<String, dynamic>;
+                  final product = {
+  ...filteredProducts[index].data()
+      as Map<String, dynamic>,
+  'id': filteredProducts[index].id,
+};
 
                   final name =
                       (product['name'] ?? '').toString().toLowerCase();
