@@ -810,8 +810,6 @@ void openProfile() {
 }
 
 Widget _home() => ListView(
-
-Widget _home() => ListView(
   padding: const EdgeInsets.all(18),
   children: [
     StreamBuilder<DocumentSnapshot>(
