@@ -3566,15 +3566,23 @@ class AdminMarketplaceOrdersScreen extends StatelessWidget {
                                   foregroundColor: Colors.white,
                                 ),
                                 onPressed: () async {
-                                  await doc.reference.update({
-                                    'paymentStatus': 'Approved',
-                                    'status': 'Order Confirmed',
-                                    'paymentApprovedAt':
-                                        FieldValue.serverTimestamp(),
-                                    'paymentApprovedBy':
-                                        FirebaseAuth.instance.currentUser?.uid,
-                                  });
-                                },
+  final orderData =
+      doc.data() as Map<String, dynamic>;
+
+  await doc.reference.update({
+    'paymentStatus': 'Approved',
+    'status': 'Order Confirmed',
+    'paymentApprovedAt':
+        FieldValue.serverTimestamp(),
+    'paymentApprovedBy':
+        FirebaseAuth.instance.currentUser?.uid,
+  });
+
+  await generateMarketplaceReceipt(
+    orderData,
+    orderId: doc.id,
+  );
+},
                                 child: const Text('Approve Payment'),
                               ),
                             ),
