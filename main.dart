@@ -627,18 +627,22 @@ Future<void> submitRequest() async {
   final uploadedVideoUrl =
       await uploadRequestVideo(selectedRequestVideo!);
 
-  if (uploadedVideoUrl != null) {
-    videoUrl = uploadedVideoUrl;
+  if (uploadedVideoUrl == null || uploadedVideoUrl.isEmpty) {
+    throw Exception('Video upload did not return a valid URL.');
   }
-    }
-    if (selectedRequestImage != null) {
-      final uploadedUrl =
-          await uploadRequestImage(selectedRequestImage!);
-      if (uploadedUrl != null) {
-        imageUrl = uploadedUrl;
-      }
-    }
 
+  videoUrl = uploadedVideoUrl;
+}
+    if (selectedRequestImage != null) {
+  final uploadedUrl =
+      await uploadRequestImage(selectedRequestImage!);
+
+  if (uploadedUrl == null || uploadedUrl.isEmpty) {
+    throw Exception('Image upload did not return a valid URL.');
+  }
+
+  imageUrl = uploadedUrl;
+}
     await FirebaseFirestore.instance
         .collection('farmer_requests')
         .add({
