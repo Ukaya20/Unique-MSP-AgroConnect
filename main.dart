@@ -3695,6 +3695,41 @@ Card(
     },
   ),
 ),
+  
+Card(
+  elevation: 2,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  ),
+  child: ListTile(
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 18,
+      vertical: 10,
+    ),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const AdminMarketplaceOrdersScreen(),
+        ),
+      );
+    },
+    leading: const CircleAvatar(
+      backgroundColor: Color(0xFFFFF3E0),
+      child: Icon(Icons.payment, color: orange),
+    ),
+    title: const Text(
+      'Marketplace Orders & Payments',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
+    subtitle: const Text(
+      'Verify payments and manage customer orders',
+    ),
+    trailing: const Icon(Icons.chevron_right, color: forest),
+  ),
+),
+  
           ],
       ),
     );
