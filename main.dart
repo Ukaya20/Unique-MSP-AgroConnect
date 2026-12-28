@@ -3121,7 +3121,9 @@ class _LessonViewerScreenState
 
   setState(() {});
 },
-
+                  ),
+                ],
+              ),
           if (widget.mediaUrl.isEmpty)
             const Text(
               'No picture or video attached to this lesson yet.',
