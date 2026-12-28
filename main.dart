@@ -3185,33 +3185,39 @@ class _LearningManagementScreenState
   }
 
   Future<String> uploadLessonMedia(File file) async {
-    final endpoint = mediaType == 'image'
-        ? 'image'
-        : 'video';
+  final endpoint = mediaType == 'image'
+      ? 'image'
+      : 'video';
 
-    final uri = Uri.parse(
-      'https://api.cloudinary.com/v1_1/p58wssh2/$endpoint/upload',
+  final uri = Uri.parse(
+    'https://api.cloudinary.com/v1_1/p58wssh2/$endpoint/upload',
+  );
+
+  final request = http.MultipartRequest('POST', uri)
+    ..fields['upload_preset'] = 'agroconnect_farmer_images'
+    ..files.add(
+      await http.MultipartFile.fromPath(
+        'file',
+        file.path,
+      ),
     );
 
-    final request = http.MultipartRequest('POST', uri)
-      ..fields['upload_preset'] = 'agroconnect_farmer_images'
-      ..files.add(
-        await http.MultipartFile.fromPath(
-          'file',
-          file.path,
-        ),
-      );
+  final response = await request.send();
+  final responseData = await response.stream.bytesToString();
+  final result = jsonDecode(responseData);
 
-    final response = await request.send();
-    final responseData = await response.stream.bytesToString();
-    final result = jsonDecode(responseData);
+  if (response.statusCode == 200) {
+    final secureUrl = result['secure_url'];
 
-    if (response.statusCode == 200) {
-      return result['secure_url'] as String;
+    if (secureUrl is String && secureUrl.isNotEmpty) {
+      return secureUrl;
     }
 
-    throw Exception('Media upload failed: $responseData');
+    throw Exception('Cloudinary did not return a valid media URL.');
   }
+
+  throw Exception('Media upload failed: $responseData');
+}
 
   Future<void> publishLesson() async {
     if (titleController.text.trim().isEmpty ||
@@ -3253,15 +3259,14 @@ class _LearningManagementScreenState
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      titleController.clear();
-      descriptionController.clear();
-
       if (!mounted) return;
 
-      setState(() {
-        selectedMedia = null;
-      });
+titleController.clear();
+descriptionController.clear();
 
+setState(() {
+  selectedMedia = null;
+});
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Lesson published successfully!'),
