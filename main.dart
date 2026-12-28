@@ -570,11 +570,17 @@ Future<void> pickRequestImage() async {
   final result = jsonDecode(responseData);
 
   if (response.statusCode == 200) {
-    return result['secure_url'] as String?;
+    final secureUrl = result['secure_url'];
+
+    if (secureUrl is String && secureUrl.isNotEmpty) {
+      return secureUrl;
+    }
+
+    throw Exception('Cloudinary did not return a valid video URL.');
   }
 
   throw Exception('Cloudinary video upload failed: $responseData');
-  }
+}
   Future<String?> uploadRequestImage(File imageFile) async {
   final uri = Uri.parse(
     'https://api.cloudinary.com/v1_1/p58wssh2/image/upload',
@@ -594,11 +600,17 @@ Future<void> pickRequestImage() async {
   final result = jsonDecode(responseData);
 
   if (response.statusCode == 200) {
-    return result['secure_url'] as String?;
+    final secureUrl = result['secure_url'];
+
+    if (secureUrl is String && secureUrl.isNotEmpty) {
+      return secureUrl;
+    }
+
+    throw Exception('Cloudinary did not return a valid image URL.');
   }
 
-  throw Exception('Cloudinary upload failed: $responseData');
-  }
+  throw Exception('Cloudinary image upload failed: $responseData');
+}
 Future<void> submitRequest() async {
   if (nameController.text.trim().isEmpty ||
       phoneController.text.trim().isEmpty ||
@@ -1217,7 +1229,7 @@ const SizedBox(height: 8),
 OutlinedButton.icon(
   onPressed: pickRequestVideo,
   icon: const Icon(Icons.video_library),
-  label: const Text('Attach Short Video (up to 60 seconds)'),
+  label: const Text('Attach Short Video (up to 5 minutes)'),
 ),
 
 if (selectedRequestVideo != null)
