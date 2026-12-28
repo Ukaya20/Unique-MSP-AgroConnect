@@ -1669,6 +1669,33 @@ void _info(String text) =>
       SnackBar(content: Text(text)),
     );
 }
+class MarketplaceManagementScreen extends StatelessWidget {
+  const MarketplaceManagementScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Manage Marketplace'),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+      ),
+      body: const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Unique MSP AgroConnect Marketplace\n\n'
+            'Product management coming next.\n\n'
+            'Here we will add product pictures, '
+            'videos, names, descriptions and prices.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 18),
+          ),
+        ),
+      ),
+    );
+  }
+}
       
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
