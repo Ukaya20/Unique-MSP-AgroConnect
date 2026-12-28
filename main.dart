@@ -2997,6 +2997,135 @@ final customerEmail = user.email ?? '';
     );
   }
 } 
+
+class AdminMarketplaceOrdersScreen extends StatelessWidget {
+  const AdminMarketplaceOrdersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8F5),
+      appBar: AppBar(
+        title: const Text('Marketplace Orders & Payments'),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('marketplace_orders')
+            .orderBy('createdAt', descending: true)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Error loading orders: ${snapshot.error}'),
+            );
+          }
+
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return const Center(
+              child: Text('No marketplace orders yet.'),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: snapshot.data!.docs.length,
+            itemBuilder: (context, index) {
+              final doc = snapshot.data!.docs[index];
+              final order = doc.data() as Map<String, dynamic>;
+
+              final productName =
+                  order['productName'] ?? 'Product';
+              final customerName =
+                  order['customerName'] ?? 'Customer';
+              final total =
+                  (order['totalPrice'] ?? 0).toString();
+              final paymentStatus =
+                  order['paymentStatus'] ?? 'Pending';
+              final orderStatus =
+                  order['status'] ?? 'Pending Payment';
+
+              return Card(
+                elevation: 2,
+                margin: const EdgeInsets.only(bottom: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        productName,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: forest,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Customer: $customerName'),
+                      Text('Order ID: ${doc.id}'),
+                      Text('Amount: ₦$total'),
+                      Text('Order Status: $orderStatus'),
+                      Text('Payment Status: $paymentStatus'),
+                      const SizedBox(height: 12),
+                      if (paymentStatus != 'Approved')
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: forest,
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () async {
+                                  await doc.reference.update({
+                                    'paymentStatus': 'Approved',
+                                    'status': 'Order Confirmed',
+                                    'paymentApprovedAt':
+                                        FieldValue.serverTimestamp(),
+                                    'paymentApprovedBy':
+                                        FirebaseAuth.instance.currentUser?.uid,
+                                  });
+                                },
+                                child: const Text('Approve Payment'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () async {
+                                  await doc.reference.update({
+                                    'paymentStatus': 'Rejected',
+                                    'status': 'Payment Rejected',
+                                  });
+                                },
+                                child: const Text('Reject Payment'),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
