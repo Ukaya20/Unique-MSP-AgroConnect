@@ -3113,17 +3113,14 @@ class _LessonViewerScreenState
                       color: forest,
                     ),
                     onPressed: () {
-                      setState(() {
-                        if (videoController.value.isPlaying) {
-                          videoController.pause();
-                        } else {
-                          videoController.play();
-                        }
-                      });
-                    },
-                  ),
-                ],
-              ),
+  if (videoController.value.isPlaying) {
+    videoController.pause();
+  } else {
+    videoController.play();
+  }
+
+  setState(() {});
+},
 
           if (widget.mediaUrl.isEmpty)
             const Text(
