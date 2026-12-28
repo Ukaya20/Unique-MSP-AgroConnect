@@ -1279,9 +1279,205 @@ Card(
     },
   ),
 ),
+const SizedBox(height: 16),
+    // APPROVED COOPERATIVE MEMBER REQUEST ACCESS
+    StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(FirebaseAuth.instance.currentUser!.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData ||
+            !snapshot.data!.exists) {
+          return const SizedBox.shrink();
+        }
+
+        final userData =
+            snapshot.data!.data()
+                as Map<String, dynamic>;
+
+        if (userData['accountType'] !=
+                'Cooperative Member' ||
+            userData['status'] != 'approved') {
+          return const SizedBox.shrink();
+        }
+
+        return Card(
+          color: const Color(0xFFE8F5E9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: ListTile(
+            leading: const Icon(
+              Icons.people,
+              color: forest,
+              size: 30,
+            ),
+            title: const Text(
+              'Farmer Requests',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            subtitle: const Text(
+              'View farmers’ questions and provide assistance.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const FarmerRequestsScreen(),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    ),
+
+    const SizedBox(height: 22),
+
+    // FOOTER
+    const Center(
+      child: Column(
+        children: [
+          Icon(
+            Icons.eco,
+            color: forest,
+            size: 28,
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Unique MSP Cooperative Society – Wamba',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.black54,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          SizedBox(height: 5),
+          Text(
+            'Smart Farming, Better Harvest',
+            style: TextStyle(
+              color: forest,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    ),
+
+    const SizedBox(height: 20),
+  ],
+);
+  
+Widget _homeServiceCard(
+  IconData icon,
+  String title,
+  String subtitle,
+  Color color,
+  VoidCallback action,
+) =>
+    Card(
+      elevation: 2,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: action,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircleAvatar(
+                radius: 25,
+                backgroundColor: color.withOpacity(0.12),
+                child: Icon(icon, color: color, size: 28),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: forest,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.black54,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
 const SizedBox(height: 16),
+  // MY MARKETPLACE ORDERS
+Card(
+  elevation: 3,
+  color: Colors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(18),
+  ),
+  child: ListTile(
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 18,
+      vertical: 12,
+    ),
+    leading: Container(
+      width: 55,
+      height: 55,
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: const Icon(
+        Icons.receipt_long,
+        color: forest,
+        size: 32,
+      ),
+    ),
+    title: const Text(
+      'My Marketplace Orders',
+      style: TextStyle(
+        fontWeight: FontWeight.bold,
+        fontSize: 17,
+        color: forest,
+      ),
+    ),
+    subtitle: const Text(
+      'Track orders, view bank details and submit payment references.',
+    ),
+    trailing: const Icon(
+      Icons.arrow_forward_ios,
+      size: 16,
+      color: orange,
+    ),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              const MyMarketplaceOrdersScreen(),
+        ),
+      );
+    },
+  ),
+),
 
+const SizedBox(height: 16),
     // APPROVED COOPERATIVE MEMBER REQUEST ACCESS
     StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
