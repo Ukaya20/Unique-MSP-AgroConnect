@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:file_saver/file_saver.dart';
 import 'package:video_player/video_player.dart';
+import 'package:flutter/services.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -2997,6 +2998,285 @@ final customerEmail = user.email ?? '';
     );
   }
 } 
+
+class MyMarketplaceOrdersScreen extends StatelessWidget {
+  const MyMarketplaceOrdersScreen({super.key});
+
+  Future<void> submitPaymentReference(
+    BuildContext context,
+    DocumentSnapshot doc,
+  ) async {
+    final controller = TextEditingController();
+
+    final reference = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Submit Payment Reference'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Bank Transfer Reference',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (controller.text.trim().isNotEmpty) {
+                Navigator.pop(
+                  dialogContext,
+                  controller.text.trim(),
+                );
+              }
+            },
+            child: const Text('Submit'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (reference == null) return;
+
+    try {
+      await doc.reference.update({
+        'paymentReference': reference,
+        'paymentStatus': 'Submitted for Verification',
+        'paymentSubmittedAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Payment reference submitted successfully.'),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Submission failed: $e'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Please login to view your orders.'),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8F5),
+      appBar: AppBar(
+        title: const Text('My Marketplace Orders'),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('marketplace_orders')
+            .where('buyerId', isEqualTo: user.uid)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState ==
+              ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Error loading orders: ${snapshot.error}'),
+            );
+          }
+
+          if (!snapshot.hasData ||
+              snapshot.data!.docs.isEmpty) {
+            return const Center(
+              child: Text('You have not placed any orders yet.'),
+            );
+          }
+
+          final orders = snapshot.data!.docs.toList();
+
+          orders.sort((a, b) {
+            final aData = a.data() as Map<String, dynamic>;
+            final bData = b.data() as Map<String, dynamic>;
+
+            final aTime = aData['createdAt'] as Timestamp?;
+            final bTime = bData['createdAt'] as Timestamp?;
+
+            return (bTime?.millisecondsSinceEpoch ?? 0)
+                .compareTo(aTime?.millisecondsSinceEpoch ?? 0);
+          });
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: orders.length,
+            itemBuilder: (context, index) {
+              final doc = orders[index];
+              final order =
+                  doc.data() as Map<String, dynamic>;
+
+              final productName =
+                  order['productName'] ?? 'Product';
+              final quantity = order['quantity'] ?? 1;
+              final total =
+                  (order['totalPrice'] ?? 0).toString();
+              final paymentStatus =
+                  order['paymentStatus'] ?? 'Pending';
+              final orderStatus =
+                  order['status'] ?? 'Pending Payment';
+
+              final bankName =
+                  order['sellerBankName'] ?? '';
+              final accountName =
+                  order['sellerAccountName'] ?? '';
+              final accountNumber =
+                  order['sellerAccountNumber'] ?? '';
+
+              return Card(
+                elevation: 2,
+                margin: const EdgeInsets.only(bottom: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        productName,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: forest,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text('Order ID: ${doc.id}'),
+                      Text('Quantity: $quantity'),
+                      Text('Total Amount: ₦$total'),
+                      const Divider(height: 25),
+                      Text(
+                        'Payment Status: $paymentStatus',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text('Order Status: $orderStatus'),
+
+                      const SizedBox(height: 15),
+
+                      if (paymentStatus == 'Pending' ||
+                          paymentStatus == 'Rejected') ...[
+                        const Text(
+                          'Bank Payment Details',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text('Bank: $bankName'),
+                        Text('Account Name: $accountName'),
+                        Text('Account Number: $accountNumber'),
+
+                        const SizedBox(height: 10),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                ClipboardData(
+                                  text: accountNumber.toString(),
+                                ),
+                              );
+
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Account number copied.',
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.copy),
+                            label: const Text(
+                              'Copy Account Number',
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: forest,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () =>
+                                submitPaymentReference(
+                              context,
+                              doc,
+                            ),
+                            child: const Text(
+                              'I HAVE PAID - SUBMIT REFERENCE',
+                            ),
+                          ),
+                        ),
+                      ],
+
+                      if (order['paymentReference'] != null &&
+                          order['paymentReference']
+                              .toString()
+                              .isNotEmpty)
+                        Text(
+                          'Payment Reference: '
+                          '${order['paymentReference']}',
+                        ),
+
+                      const SizedBox(height: 10),
+
+                      if (paymentStatus == 'Approved')
+                        const Text(
+                          'Payment confirmed. Your order is being processed.',
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
 
 class AdminMarketplaceOrdersScreen extends StatelessWidget {
   const AdminMarketplaceOrdersScreen({super.key});
