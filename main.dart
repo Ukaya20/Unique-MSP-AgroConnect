@@ -2180,16 +2180,18 @@ class _FarmerMarketplaceScreenState
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(this.context)
-                          .showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Product order screen coming next.',
-                          ),
-                        ),
-                      );
-                    },
+  Navigator.pop(context);
+
+  Navigator.push(
+    this.context,
+    MaterialPageRoute(
+      builder: (context) =>
+          FarmerProductOrderScreen(
+        product: product,
+      ),
+    ),
+  );
+},
                     icon: const Icon(Icons.shopping_cart),
                     label: const Text('ORDER NOW'),
                     style: ElevatedButton.styleFrom(
@@ -2509,7 +2511,476 @@ class _FarmerMarketplaceScreenState
     );
   }
 }
-      
+class FarmerProductOrderScreen extends StatefulWidget {
+  final Map<String, dynamic> product;
+
+  const FarmerProductOrderScreen({
+    super.key,
+    required this.product,
+  });
+
+  @override
+  State<FarmerProductOrderScreen> createState() =>
+      _FarmerProductOrderScreenState();
+}
+
+class _FarmerProductOrderScreenState
+    extends State<FarmerProductOrderScreen> {
+  int quantity = 1;
+  DateTime orderDate = DateTime.now();
+  DateTime deliveryDate =
+      DateTime.now().add(const Duration(days: 7));
+
+  final addressController = TextEditingController();
+  final phoneController = TextEditingController();
+
+  bool submitting = false;
+
+  final Color forest = const Color(0xFF14532D);
+  final Color orange = const Color(0xFFF28C28);
+
+  double get unitPrice {
+    return double.tryParse(
+          widget.product['price'].toString(),
+        ) ??
+        0;
+  }
+
+  double get totalPrice => unitPrice * quantity;
+
+  String formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  Future<void> selectDate(bool isDelivery) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: isDelivery ? deliveryDate : orderDate,
+      firstDate: isDelivery ? orderDate : DateTime.now(),
+      lastDate: DateTime.now().add(
+        const Duration(days: 365),
+      ),
+    );
+
+    if (picked != null) {
+      setState(() {
+        if (isDelivery) {
+          deliveryDate = picked;
+        } else {
+          orderDate = picked;
+
+          if (deliveryDate.isBefore(orderDate)) {
+            deliveryDate =
+                orderDate.add(const Duration(days: 1));
+          }
+        }
+      });
+    }
+  }
+
+  Future<void> submitOrder() async {
+    if (addressController.text.trim().isEmpty ||
+        phoneController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please enter your delivery address and phone number.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please login before placing an order.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      submitting = true;
+    });
+
+    try {
+      final order = {
+        'productId': widget.product['id'] ?? '',
+        'productName': widget.product['name'] ?? '',
+        'productImage': widget.product['mediaUrl'] ?? '',
+        'unitPrice': unitPrice,
+        'quantity': quantity,
+        'totalPrice': totalPrice,
+        'orderDate': Timestamp.fromDate(orderDate),
+        'expectedDeliveryDate':
+            Timestamp.fromDate(deliveryDate),
+        'deliveryAddress': addressController.text.trim(),
+        'phone': phoneController.text.trim(),
+        'buyerId': user.uid,
+        'sellerBankName': widget.product['bankName'] ?? '',
+        'sellerAccountName':
+            widget.product['accountName'] ?? '',
+        'sellerAccountNumber':
+            widget.product['accountNumber'] ?? '',
+        'status': 'Pending Payment',
+        'paymentStatus': 'Pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
+      await FirebaseFirestore.instance
+          .collection('marketplace_orders')
+          .add(order);
+
+      if (!mounted) return;
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: const Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: Colors.green,
+                  size: 30,
+                ),
+                SizedBox(width: 10),
+                Text('Order Submitted'),
+              ],
+            ),
+            content: const Text(
+              'Your order has been submitted successfully. '
+              'Please proceed to payment. Your order is '
+              'currently Pending Payment.',
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  Navigator.pop(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: forest,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Done'),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Order submission failed: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          submitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    addressController.dispose();
+    phoneController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8F5),
+      appBar: AppBar(
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+        title: const Text('Place Your Order'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(15),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        widget.product['mediaUrl'] ?? '',
+                        width: 90,
+                        height: 90,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stack) =>
+                            Container(
+                          width: 90,
+                          height: 90,
+                          color: Colors.green.shade50,
+                          child: Icon(
+                            Icons.agriculture,
+                            size: 40,
+                            color: forest,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.product['name'] ?? 'Product',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '₦${unitPrice.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              color: orange,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Text('Price per unit'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            const Text(
+              'Order Quantity',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  mainAxisAlignment:
+                      MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      onPressed: quantity > 1
+                          ? () {
+                              setState(() {
+                                quantity--;
+                              });
+                            }
+                          : null,
+                      icon: const Icon(Icons.remove_circle),
+                      color: forest,
+                    ),
+                    Text(
+                      '$quantity',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          quantity++;
+                        });
+                      },
+                      icon: const Icon(Icons.add_circle),
+                      color: orange,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            const Text(
+              'Order Schedule',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.calendar_today, color: forest),
+                title: const Text('Order Date'),
+                subtitle: Text(formatDate(orderDate)),
+                trailing: const Icon(Icons.edit_calendar),
+                onTap: () => selectDate(false),
+              ),
+            ),
+
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.local_shipping, color: orange),
+                title: const Text('Expected Delivery Date'),
+                subtitle: Text(formatDate(deliveryDate)),
+                trailing: const Icon(Icons.edit_calendar),
+                onTap: () => selectDate(true),
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            const Text(
+              'Delivery Information',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Contact Phone Number',
+                prefixIcon: Icon(Icons.phone),
+                border: OutlineInputBorder(),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            TextField(
+              controller: addressController,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Delivery Address',
+                hintText: 'Enter your village, community and address',
+                prefixIcon: Icon(Icons.location_on),
+                border: OutlineInputBorder(),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: forest,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Order Summary',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '$quantity × ₦${unitPrice.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(color: Colors.white30),
+                  const Text(
+                    'TOTAL AMOUNT',
+                    style: TextStyle(
+                      color: Colors.white70,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '₦${totalPrice.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      color: orange,
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: submitting ? null : submitOrder,
+                icon: const Icon(Icons.shopping_cart_checkout),
+                label: Text(
+                  submitting ? 'Submitting Order...' : 'SUBMIT ORDER',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: orange,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.all(18),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            const Center(
+              child: Text(
+                'Payment will be verified by Unique MSP Admin.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.black54),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+} 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
