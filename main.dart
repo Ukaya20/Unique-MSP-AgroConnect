@@ -2352,6 +2352,22 @@ Card(
     trailing: const Icon(Icons.chevron_right, color: forest),
   ),
 ),
+  Card(
+  child: ListTile(
+    leading: const Icon(Icons.storefront, color: orange),
+    title: const Text('Manage Marketplace'),
+    subtitle: const Text('Upload and manage cooperative products'),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const MarketplaceManagementScreen(),
+        ),
+      );
+    },
+  ),
+),
           ],
       ),
     );
