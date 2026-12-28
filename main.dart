@@ -5685,3 +5685,203 @@ setState(() {
   }
 }
                 
+Future<void> generateMarketplaceReceipt(
+  Map<String, dynamic> order, {
+  required String orderId,
+}) async {
+  final logoData =
+      await rootBundle.load('assets/unique_msp_logo.png');
+
+  final signatureData =
+      await rootBundle.load('assets/manager_signature.png');
+
+  final logo = pw.MemoryImage(
+    logoData.buffer.asUint8List(),
+  );
+
+  final signature = pw.MemoryImage(
+    signatureData.buffer.asUint8List(),
+  );
+
+  String getValue(List<String> keys) {
+    for (final key in keys) {
+      final value = order[key];
+      if (value != null && value.toString().isNotEmpty) {
+        return value.toString();
+      }
+    }
+    return 'Not provided';
+  }
+
+  final customerName =
+      getValue(['customerName', 'buyerName']);
+
+  final customerPhone =
+      getValue(['customerPhone', 'phone']);
+
+  final productName =
+      getValue(['productName', 'name']);
+
+  final quantity =
+      getValue(['quantity']);
+
+  final unitPrice =
+      getValue(['unitPrice', 'price']);
+
+  final totalAmount =
+      getValue(['totalAmount', 'totalPrice', 'total']);
+
+  final paymentReference =
+      getValue(['paymentReference']);
+
+  final deliveryAddress =
+      getValue(['deliveryAddress', 'address']);
+
+  final paymentMethod =
+      getValue(['paymentMethod', 'bankName']);
+
+  final receiptDate =
+      DateTime.now().toString().substring(0, 16);
+
+  final pdf = pw.Document();
+
+  pdf.addPage(
+    pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(30),
+      build: (context) {
+        return pw.Container(
+          padding: const pw.EdgeInsets.all(20),
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(
+              color: PdfColors.green800,
+              width: 2,
+            ),
+          ),
+          child: pw.Column(
+            crossAxisAlignment:
+                pw.CrossAxisAlignment.center,
+            children: [
+              pw.Image(logo, width: 100, height: 85),
+
+              pw.SizedBox(height: 10),
+
+              pw.Text(
+                'UNIQUE MSP COOPERATIVE SOCIETY – WAMBA',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  fontSize: 17,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.green800,
+                ),
+              ),
+
+              pw.SizedBox(height: 5),
+
+              pw.Text('Smart Farming, Better Harvest'),
+
+              pw.Text('OFFICIAL PAYMENT RECEIPT'),
+
+              pw.Divider(
+                color: PdfColors.green800,
+                thickness: 2,
+              ),
+
+              pw.SizedBox(height: 15),
+
+              pw.Text(
+                'RECEIPT NO: MSP-$orderId',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+
+              pw.SizedBox(height: 15),
+
+              pw.Table(
+                border: pw.TableBorder.all(
+                  color: PdfColors.grey400,
+                ),
+                children: [
+                  receiptRow('Order ID', orderId),
+                  receiptRow('Customer', customerName),
+                  receiptRow('Phone', customerPhone),
+                  receiptRow('Product', productName),
+                  receiptRow('Quantity', quantity),
+                  receiptRow('Unit Price', 'NGN $unitPrice'),
+                  receiptRow('Total Amount', 'NGN $totalAmount'),
+                  receiptRow('Payment Method', paymentMethod),
+                  receiptRow('Payment Reference', paymentReference),
+                  receiptRow('Delivery Address', deliveryAddress),
+                  receiptRow('Receipt Date', receiptDate),
+                  receiptRow('Payment Status', 'APPROVED'),
+                ],
+              ),
+
+              pw.Spacer(),
+
+              pw.Text(
+                'PAYMENT CONFIRMED',
+                style: pw.TextStyle(
+                  color: PdfColors.green800,
+                  fontSize: 16,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+
+              pw.SizedBox(height: 20),
+
+              pw.Image(
+                signature,
+                width: 130,
+                height: 55,
+              ),
+
+              pw.Text(
+                'Yakubu Ja’afar Manga',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+
+              pw.Text('Manager'),
+
+              pw.SizedBox(height: 10),
+
+              pw.Text(
+                'Thank you for patronising Unique MSP Cooperative Society.',
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 10),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  await Printing.layoutPdf(
+    onLayout: (format) async => pdf.save(),
+  );
+}
+
+pw.TableRow receiptRow(String label, String value) {
+  return pw.TableRow(
+    children: [
+      pw.Padding(
+        padding: const pw.EdgeInsets.all(8),
+        child: pw.Text(
+          label,
+          style: pw.TextStyle(
+            fontWeight: pw.FontWeight.bold,
+          ),
+        ),
+      ),
+      pw.Padding(
+        padding: const pw.EdgeInsets.all(8),
+        child: pw.Text(value),
+      ),
+    ],
+  );
+}
