@@ -2011,6 +2011,450 @@ class _MarketplaceManagementScreenState
     );
   }
 }
+class FarmerMarketplaceScreen extends StatefulWidget {
+  const FarmerMarketplaceScreen({super.key});
+
+  @override
+  State<FarmerMarketplaceScreen> createState() =>
+      _FarmerMarketplaceScreenState();
+}
+
+class _FarmerMarketplaceScreenState
+    extends State<FarmerMarketplaceScreen> {
+  final TextEditingController searchController =
+      TextEditingController();
+
+  String searchText = '';
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  void showProductDetails(Map<String, dynamic> product) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(25),
+        ),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(20),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if ((product['mediaUrl'] ?? '').toString().isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.network(
+                      product['mediaUrl'],
+                      height: 230,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stack) =>
+                          Container(
+                        height: 230,
+                        color: Colors.green.shade50,
+                        child: const Icon(
+                          Icons.agriculture,
+                          size: 70,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+
+                Text(
+                  product['name'] ?? 'Farm Product',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF14532D),
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                Text(
+                  '₦${product['price'] ?? 0}',
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFF28C28),
+                  ),
+                ),
+
+                const SizedBox(height: 15),
+
+                Text(
+                  product['description'] ?? '',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 1.5,
+                  ),
+                ),
+
+                const SizedBox(height: 15),
+
+                Text(
+                  'Category: ${product['category'] ?? 'General'}',
+                ),
+
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                    ),
+                    const SizedBox(width: 8),
+                    const Text('Available for order'),
+                  ],
+                ),
+
+                const SizedBox(height: 25),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(this.context)
+                          .showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Product order screen coming next.',
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.shopping_cart),
+                    label: const Text('ORDER NOW'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF14532D),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.all(16),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8F5),
+
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF14532D),
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Farm Marketplace',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Icon(Icons.shopping_bag_outlined),
+          ),
+        ],
+      ),
+
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              color: Color(0xFF14532D),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(25),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Everything Your Farm Needs 🌱',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                const Text(
+                  'Quality agricultural products at your fingertips.',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                TextField(
+                  controller: searchController,
+                  onChanged: (value) {
+                    setState(() {
+                      searchText = value.toLowerCase();
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Search seeds, fertilizers...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        searchController.clear();
+                        setState(() {
+                          searchText = '';
+                        });
+                      },
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 20, 18, 12),
+            child: Row(
+              children: [
+                Text(
+                  'Available Products',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF14532D),
+                  ),
+                ),
+                Spacer(),
+                Icon(
+                  Icons.storefront,
+                  color: Color(0xFFF28C28),
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('marketplace_products')
+                  .where('available', isEqualTo: true)
+                  .snapshots(),
+
+              builder: (context, snapshot) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Text('Unable to load products.'),
+                  );
+                }
+
+                final products = snapshot.data?.docs ?? [];
+
+                final filteredProducts = products.where((doc) {
+                  final product =
+                      doc.data() as Map<String, dynamic>;
+
+                  final name =
+                      (product['name'] ?? '').toString().toLowerCase();
+
+                  final category =
+                      (product['category'] ?? '').toString().toLowerCase();
+
+                  return name.contains(searchText) ||
+                      category.contains(searchText);
+                }).toList();
+
+                if (filteredProducts.isEmpty) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.storefront_outlined,
+                          size: 65,
+                          color: Colors.grey,
+                        ),
+                        SizedBox(height: 15),
+                        Text(
+                          'No products available yet.',
+                          style: TextStyle(fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return GridView.builder(
+                  padding: const EdgeInsets.all(15),
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    childAspectRatio: 0.68,
+                  ),
+                  itemCount: filteredProducts.length,
+
+                  itemBuilder: (context, index) {
+                    final product =
+                        filteredProducts[index].data()
+                            as Map<String, dynamic>;
+
+                    return GestureDetector(
+                      onTap: () => showProductDetails(product),
+
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+
+                        child: Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius:
+                                    const BorderRadius.vertical(
+                                  top: Radius.circular(18),
+                                ),
+                                child: (product['mediaUrl'] ?? '')
+                                        .toString()
+                                        .isNotEmpty
+                                    ? Image.network(
+                                        product['mediaUrl'],
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (context, error, stack) =>
+                                                Container(
+                                          color: Colors.green.shade50,
+                                          child: const Icon(
+                                            Icons.agriculture,
+                                            size: 55,
+                                            color: Colors.green,
+                                          ),
+                                        ),
+                                      )
+                                    : Container(
+                                        color: Colors.green.shade50,
+                                        child: const Center(
+                                          child: Icon(
+                                            Icons.agriculture,
+                                            size: 55,
+                                            color: Colors.green,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                            ),
+
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    product['name'] ?? 'Product',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 8),
+
+                                  Text(
+                                    '₦${product['price'] ?? 0}',
+                                    style: const TextStyle(
+                                      color: Color(0xFFF28C28),
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 8),
+
+                                  Container(
+                                    padding: const EdgeInsets
+                                        .symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.shade50,
+                                      borderRadius:
+                                          BorderRadius.circular(20),
+                                    ),
+                                    child: const Text(
+                                      'Available',
+                                      style: TextStyle(
+                                        color: Color(0xFF14532D),
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
       
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
