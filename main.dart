@@ -2610,6 +2610,17 @@ class _FarmerProductOrderScreenState
     });
 
     try {
+      final userSnapshot = await FirebaseFirestore.instance
+    .collection('users')
+    .doc(user.uid)
+    .get();
+
+final userData = userSnapshot.data() ?? {};
+
+final customerName =
+    userData['fullName'] ?? user.displayName ?? 'Customer';
+
+final customerEmail = user.email ?? '';
       final order = {
         'productId': widget.product['id'] ?? '',
         'productName': widget.product['name'] ?? '',
@@ -2628,8 +2639,10 @@ class _FarmerProductOrderScreenState
             widget.product['accountName'] ?? '',
         'sellerAccountNumber':
             widget.product['accountNumber'] ?? '',
-        'status': 'Pending Payment',
+                'status': 'Pending Payment',
         'paymentStatus': 'Pending',
+        'customerName': customerName,
+        'customerEmail': customerEmail,
         'createdAt': FieldValue.serverTimestamp(),
       };
 
