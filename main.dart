@@ -812,170 +812,379 @@ void openProfile() {
 Widget _home() => ListView(
   padding: const EdgeInsets.all(18),
   children: [
-    StreamBuilder<DocumentSnapshot>(
-  stream: FirebaseFirestore.instance
-      .collection('users')
-      .doc(FirebaseAuth.instance.currentUser!.uid)
-      .snapshots(),
-  builder: (context, snapshot) {
-    final data = snapshot.data?.data() as Map<String, dynamic>?;
-    final userName = data?['fullName'] ?? 'Farmer';
-    final photo = data?['profileImage'] as String?;
 
-    return Card(
-      elevation: 0,
-      color: const Color(0xFFE8F5E9),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
+    // USER WELCOME HEADER
+    StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(FirebaseAuth.instance.currentUser!.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final data =
+            snapshot.data?.data() as Map<String, dynamic>?;
+
+        final userName = data?['fullName'] ?? 'Farmer';
+        final photo = data?['profileImage'] as String?;
+
+        return Row(
           children: [
             GestureDetector(
               onTap: openProfile,
               child: CircleAvatar(
-                radius: 32,
-                backgroundColor: Colors.white,
-                backgroundImage: photo != null && photo.isNotEmpty
-                    ? MemoryImage(base64Decode(photo))
-                    : null,
+                radius: 27,
+                backgroundColor: const Color(0xFFE8F5E9),
+                backgroundImage:
+                    photo != null && photo.isNotEmpty
+                        ? MemoryImage(base64Decode(photo))
+                        : null,
                 child: photo == null || photo.isEmpty
-                    ? const Icon(Icons.person, size: 35, color: forest)
+                    ? const Icon(
+                        Icons.person,
+                        color: forest,
+                        size: 30,
+                      )
                     : null,
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Welcome back,',
-                    style: TextStyle(color: Colors.black54),
+                    'Welcome back 👋',
+                    style: TextStyle(
+                      color: Colors.black54,
+                      fontSize: 13,
+                    ),
                   ),
                   Text(
                     userName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: FontWeight.bold,
                       color: forest,
                     ),
                   ),
                   const Text(
                     'Smart Farming, Better Harvest',
+                    style: TextStyle(fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.notifications_none,
+              color: forest,
+              size: 27,
+            ),
+          ],
+        );
+      },
+    ),
+
+    const SizedBox(height: 22),
+
+    // MAIN DASHBOARD BANNER
+    Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            forest,
+            Color(0xFF267344),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.agriculture,
+                color: orange,
+                size: 42,
+              ),
+              Spacer(),
+              Icon(
+                Icons.eco,
+                color: Colors.white24,
+                size: 45,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Welcome to AgroConnect',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Your Farming. Our Support. Better Harvests.',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            onPressed: () => setState(() => tab = 1),
+            icon: const Icon(Icons.support_agent),
+            label: const Text('Get Farming Support'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: orange,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 13,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+
+    const SizedBox(height: 20),
+
+    // SEARCH
+    TextField(
+      decoration: InputDecoration(
+        hintText: 'Search help, services, lessons...',
+        prefixIcon: const Icon(
+          Icons.search,
+          color: forest,
+        ),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.all(15),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      onSubmitted: (value) {
+        final query = value.toLowerCase();
+
+        if (query.contains('learn') ||
+            query.contains('lesson') ||
+            query.contains('training')) {
+          setState(() => tab = 3);
+        } else if (query.contains('request') ||
+            query.contains('help') ||
+            query.contains('question') ||
+            query.contains('mechanisation') ||
+            query.contains('service')) {
+          setState(() => tab = 1);
+        } else if (query.contains('profile')) {
+          setState(() => tab = 4);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Try searching help, mechanisation, lessons or profile.',
+              ),
+            ),
+          );
+        }
+      },
+    ),
+
+    const SizedBox(height: 22),
+
+    // WEATHER PANEL - READY FOR WEATHER API
+    Card(
+      elevation: 0,
+      color: const Color(0xFFE8F5E9),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: const Padding(
+        padding: EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(
+              Icons.cloud_outlined,
+              size: 42,
+              color: forest,
+            ),
+            SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Weather & Climate',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: forest,
+                    ),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'Local temperature and weather updates coming soon.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.agriculture, color: orange, size: 30),
           ],
         ),
       ),
-    );
-  },
-),
-const SizedBox(height: 16),
-Container(
-  padding: const EdgeInsets.all(22),
-  decoration: BoxDecoration(
-    gradient: const LinearGradient(
-      colors: [forest, Color(0xFF267344)],
     ),
-    borderRadius: BorderRadius.circular(22),
-  ),
-  child: const Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(Icons.agriculture, color: orange, size: 42),
-      SizedBox(height: 12),
-      Text(
-        'Welcome to AgroConnect',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 23,
-          fontWeight: FontWeight.bold,
+
+    const SizedBox(height: 22),
+
+    // QUICK SERVICES
+    const Text(
+      'Our Farming Services',
+      style: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: forest,
+      ),
+    ),
+
+    const SizedBox(height: 14),
+
+    GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 0.95,
+      children: [
+        _homeServiceCard(
+          Icons.question_answer,
+          'Ask for Help',
+          'Get farming guidance',
+          forest,
+          () => setState(() => tab = 1),
+        ),
+        _homeServiceCard(
+          Icons.agriculture,
+          'Mechanisation',
+          'Request farm services',
+          orange,
+          () => setState(() => tab = 1),
+        ),
+        _homeServiceCard(
+          Icons.school,
+          'Learning Centre',
+          'Explore farming lessons',
+          purple,
+          () => setState(() => tab = 3),
+        ),
+        _homeServiceCard(
+          Icons.phone_in_talk,
+          'Call Support',
+          '08089104414',
+          forest,
+          callSupport,
+        ),
+      ],
+    ),
+
+    const SizedBox(height: 22),
+
+    // MARKETPLACE PREVIEW
+    Card(
+      elevation: 0,
+      color: const Color(0xFFFFF3E0),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: const Padding(
+        padding: EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(
+              Icons.storefront,
+              color: orange,
+              size: 38,
+            ),
+            SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Agro Marketplace',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'Agricultural products and cooperative services.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      SizedBox(height: 8),
-      Text(
-        'Smart Farming, Better Harvest',
-        style: TextStyle(color: Colors.white70, fontSize: 15),
-      ),
-      SizedBox(height: 12),
-      Text(
-        'Your cooperative is here to support your farming journey.',
-        style: TextStyle(color: Colors.white, height: 1.4),
-      ),
-    ],
-  ),
-),
-
-const SizedBox(height: 18),
-TextField(
-  decoration: InputDecoration(
-    hintText: 'Search help, services, lessons...',
-    prefixIcon: const Icon(Icons.search, color: forest),
-    filled: true,
-    fillColor: Colors.white,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide.none,
     ),
-  ),
-  onSubmitted: (value) {
-    final query = value.toLowerCase();
 
-    if (query.contains('learn') ||
-        query.contains('lesson') ||
-        query.contains('training')) {
-      setState(() => tab = 3);
-    } else if (query.contains('request') ||
-        query.contains('help') ||
-        query.contains('question') ||
-        query.contains('mechanisation') ||
-        query.contains('service')) {
-      setState(() => tab = 1);
-    } else if (query.contains('profile')) {
-      setState(() => tab = 4);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Try searching help, mechanisation, lessons or profile.',
-          ),
-        ),
-      );
-    }
-  },
-),
+    const SizedBox(height: 22),
 
-
-const SizedBox(height: 22),
-const Text(
+    // COOPERATIVE ANNOUNCEMENTS
+    const Text(
       'Cooperative Announcements',
-      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+      style: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: forest,
+      ),
     ),
-    const SizedBox(height: 10),
+
+    const SizedBox(height: 12),
+
     StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('announcements')
           .orderBy('createdAt', descending: true)
           .snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+        if (snapshot.connectionState ==
+            ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
         }
 
         if (snapshot.hasError) {
-          return const Text('Unable to load announcements right now.');
+          return const Text(
+            'Unable to load announcements right now.',
+          );
         }
 
-        final announcements = snapshot.data?.docs ?? [];
+        final announcements =
+            snapshot.data?.docs ?? [];
 
         if (announcements.isEmpty) {
           return const Card(
             child: Padding(
               padding: EdgeInsets.all(16),
-              child: Text('There are no new announcements yet.'),
+              child: Text(
+                'There are no new announcements yet.',
+              ),
             ),
           );
         }
@@ -983,43 +1192,68 @@ const Text(
         return Column(
           children: announcements.map((announcement) {
             final data =
-                announcement.data() as Map<String, dynamic>;
+                announcement.data()
+                    as Map<String, dynamic>;
 
             return Card(
+              elevation: 1,
               margin: const EdgeInsets.only(bottom: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
               child: ListTile(
-                leading: const Icon(Icons.campaign, color: forest),
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFE8F5E9),
+                  child: Icon(
+                    Icons.campaign,
+                    color: forest,
+                  ),
+                ),
                 title: Text(
                   data['title'] ?? 'Announcement',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                subtitle: Text(data['message'] ?? ''),
+                subtitle: Text(
+                  data['message'] ?? '',
+                ),
               ),
             );
           }).toList(),
         );
       },
     ),
-        StreamBuilder<DocumentSnapshot>(
+
+    const SizedBox(height: 16),
+
+    // APPROVED COOPERATIVE MEMBER REQUEST ACCESS
+    StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
           .collection('users')
           .doc(FirebaseAuth.instance.currentUser!.uid)
           .snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData || !snapshot.data!.exists) {
+        if (!snapshot.hasData ||
+            !snapshot.data!.exists) {
           return const SizedBox.shrink();
         }
 
         final userData =
-            snapshot.data!.data() as Map<String, dynamic>;
+            snapshot.data!.data()
+                as Map<String, dynamic>;
 
-        if (userData['accountType'] != 'Cooperative Member' ||
+        if (userData['accountType'] !=
+                'Cooperative Member' ||
             userData['status'] != 'approved') {
           return const SizedBox.shrink();
         }
 
         return Card(
           color: const Color(0xFFE8F5E9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           child: ListTile(
             leading: const Icon(
               Icons.people,
@@ -1028,7 +1262,9 @@ const Text(
             ),
             title: const Text(
               'Farmer Requests',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             subtitle: const Text(
               'View farmers’ questions and provide assistance.',
@@ -1047,81 +1283,42 @@ const Text(
         );
       },
     ),
-    const SizedBox(height: 18),
-    const Text(
-      'How can we help you today?',
-      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-    ),
-    const SizedBox(height: 12),
-    _actionCard(
-      Icons.question_answer,
-      'Ask an agricultural question',
-      'Get guidance from the cooperative',
-      () => setState(() => tab = 1),
-    ),
-    _actionCard(
-      Icons.agriculture,
-      'Request mechanisation service',
-      'Ask about ploughing, threshing and other services',
-      () => setState(() => tab = 1),
-    ),
-    _actionCard(
-      Icons.video_library,
-      'Learn practical farming',
-      'Explore farming tips and demonstrations',
-      () => setState(() => tab = 3),
-    ),
-    const SizedBox(height: 14),
 
-GridView.count(
-  crossAxisCount: 2,
-  shrinkWrap: true,
-  physics: const NeverScrollableScrollPhysics(),
-  crossAxisSpacing: 12,
-  mainAxisSpacing: 12,
-  childAspectRatio: 0.95,
-  children: [
-    _homeServiceCard(
-      Icons.question_answer,
-      'Ask for Help',
-      'Get farming guidance',
-      forest,
-      () => setState(() => tab = 1),
-    ),
-    _homeServiceCard(
-      Icons.agriculture,
-      'Mechanisation',
-      'Request farm services',
-      orange,
-      () => setState(() => tab = 1),
-    ),
-    _homeServiceCard(
-      Icons.school,
-      'Learning Centre',
-      'Explore farming lessons',
-      purple,
-      () => setState(() => tab = 3),
-    ),
-    _homeServiceCard(
-      Icons.phone_in_talk,
-      'Call Support',
-      '08089104414',
-      forest,
-      callSupport,
-    ),
-  ],
-),
+    const SizedBox(height: 22),
 
-const SizedBox(height: 18),
-    const SizedBox(height: 10),
-    const Text(
-      'Unique MSP Cooperative Society – Wamba',
-      textAlign: TextAlign.center,
-      style: TextStyle(color: Colors.black54),
+    // FOOTER
+    const Center(
+      child: Column(
+        children: [
+          Icon(
+            Icons.eco,
+            color: forest,
+            size: 28,
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Unique MSP Cooperative Society – Wamba',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.black54,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          SizedBox(height: 5),
+          Text(
+            'Smart Farming, Better Harvest',
+            style: TextStyle(
+              color: forest,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
     ),
+
+    const SizedBox(height: 20),
   ],
 );
-
   
 Widget _homeServiceCard(
   IconData icon,
