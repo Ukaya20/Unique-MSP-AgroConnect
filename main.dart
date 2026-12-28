@@ -1669,8 +1669,186 @@ void _info(String text) =>
       SnackBar(content: Text(text)),
     );
 }
-class MarketplaceManagementScreen extends StatelessWidget {
+
+class MarketplaceManagementScreen extends StatefulWidget {
   const MarketplaceManagementScreen({super.key});
+
+  @override
+  State<MarketplaceManagementScreen> createState() =>
+      _MarketplaceManagementScreenState();
+}
+
+class _MarketplaceManagementScreenState
+    extends State<MarketplaceManagementScreen> {
+  final nameController = TextEditingController();
+  final descriptionController = TextEditingController();
+  final priceController = TextEditingController();
+  final categoryController = TextEditingController();
+  final bankController = TextEditingController();
+  final accountNameController = TextEditingController();
+  final accountNumberController = TextEditingController();
+
+  File? selectedMedia;
+  String mediaType = '';
+  bool publishing = false;
+
+  Future<void> pickProductImage() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 75,
+      maxWidth: 1200,
+    );
+
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      selectedMedia = File(picked.path);
+      mediaType = 'image';
+    });
+  }
+
+  Future<void> pickProductVideo() async {
+    final picked = await ImagePicker().pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 5),
+    );
+
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      selectedMedia = File(picked.path);
+      mediaType = 'video';
+    });
+  }
+
+  Future<String> uploadProductMedia(File file) async {
+    final resourceType = mediaType == 'video' ? 'video' : 'image';
+
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/p58wssh2/$resourceType/upload',
+    );
+
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['upload_preset'] = 'agroconnect_farmer_images'
+      ..fields['folder'] = 'unique_msp_agroconnect/marketplace'
+      ..files.add(
+        await http.MultipartFile.fromPath('file', file.path),
+      );
+
+    final response = await request.send();
+    final responseData = await response.stream.bytesToString();
+    final result = jsonDecode(responseData);
+
+    if (response.statusCode == 200 &&
+        result['secure_url'] is String) {
+      return result['secure_url'];
+    }
+
+    throw Exception('Product media upload failed.');
+  }
+
+  Future<void> publishProduct() async {
+    if (nameController.text.trim().isEmpty ||
+        descriptionController.text.trim().isEmpty ||
+        priceController.text.trim().isEmpty ||
+        categoryController.text.trim().isEmpty ||
+        bankController.text.trim().isEmpty ||
+        accountNameController.text.trim().isEmpty ||
+        accountNumberController.text.trim().isEmpty ||
+        selectedMedia == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Complete all product, payment and media fields.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final price = double.tryParse(priceController.text.trim());
+
+    if (price == null || price <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter a valid product price.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      publishing = true;
+    });
+
+    try {
+      final mediaUrl = await uploadProductMedia(selectedMedia!);
+
+      await FirebaseFirestore.instance
+          .collection('marketplace_products')
+          .add({
+        'name': nameController.text.trim(),
+        'description': descriptionController.text.trim(),
+        'price': price,
+        'category': categoryController.text.trim(),
+        'mediaUrl': mediaUrl,
+        'mediaType': mediaType,
+        'bankName': bankController.text.trim(),
+        'accountName': accountNameController.text.trim(),
+        'accountNumber': accountNumberController.text.trim(),
+        'available': true,
+        'createdAt': FieldValue.serverTimestamp(),
+        'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '',
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Product published successfully!'),
+        ),
+      );
+
+      nameController.clear();
+      descriptionController.clear();
+      priceController.clear();
+      categoryController.clear();
+      bankController.clear();
+      accountNameController.clear();
+      accountNumberController.clear();
+
+      setState(() {
+        selectedMedia = null;
+        mediaType = '';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Publishing failed: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          publishing = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    descriptionController.dispose();
+    priceController.dispose();
+    categoryController.dispose();
+    bankController.dispose();
+    accountNameController.dispose();
+    accountNumberController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1680,18 +1858,155 @@ class MarketplaceManagementScreen extends StatelessWidget {
         backgroundColor: forest,
         foregroundColor: Colors.white,
       ),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Unique MSP AgroConnect Marketplace\n\n'
-            'Product management coming next.\n\n'
-            'Here we will add product pictures, '
-            'videos, names, descriptions and prices.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 18),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'Publish a Product',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: forest,
+            ),
           ),
-        ),
+          const SizedBox(height: 8),
+          const Text(
+            'Add cooperative products for farmers to view and order.',
+          ),
+          const SizedBox(height: 20),
+
+          TextField(
+            controller: nameController,
+            decoration: const InputDecoration(
+              labelText: 'Product Name',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: descriptionController,
+            minLines: 3,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              labelText: 'Product Description',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: priceController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Price in Naira (₦)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: categoryController,
+            decoration: const InputDecoration(
+              labelText: 'Category (e.g. Seeds, Fertilizer, Feed)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          OutlinedButton.icon(
+            onPressed: pickProductImage,
+            icon: const Icon(Icons.add_a_photo),
+            label: const Text('Select Product Picture'),
+          ),
+
+          OutlinedButton.icon(
+            onPressed: pickProductVideo,
+            icon: const Icon(Icons.video_library),
+            label: const Text('Select Product Video (up to 5 minutes)'),
+          ),
+
+          if (selectedMedia != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Selected ${mediaType == 'image' ? 'picture' : 'video'}: '
+              '${selectedMedia!.path.split('/').last}',
+            ),
+            if (mediaType == 'image')
+              Image.file(
+                selectedMedia!,
+                height: 180,
+                fit: BoxFit.contain,
+              ),
+            TextButton.icon(
+              onPressed: () {
+                setState(() {
+                  selectedMedia = null;
+                  mediaType = '';
+                });
+              },
+              icon: const Icon(Icons.close),
+              label: const Text('Remove selected media'),
+            ),
+          ],
+
+          const SizedBox(height: 24),
+
+          const Text(
+            'Payment Account Details',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: forest,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Farmers will see these details when placing an order.',
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: bankController,
+            decoration: const InputDecoration(
+              labelText: 'Bank Name',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: accountNameController,
+            decoration: const InputDecoration(
+              labelText: 'Account Name',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: accountNumberController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Account Number',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          ElevatedButton.icon(
+            onPressed: publishing ? null : publishProduct,
+            icon: const Icon(Icons.publish),
+            label: Text(
+              publishing ? 'Publishing Product...' : 'Publish Product',
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: forest,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.all(16),
+            ),
+          ),
+        ],
       ),
     );
   }
