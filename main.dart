@@ -3534,25 +3534,51 @@ Future<void> downloadMarketplaceReceiptPdf(
 
                       const SizedBox(height: 10),
 
-                      if (paymentStatus == 'Approved')
-                        const Text(
-                          'Payment confirmed. Your order is being processed.',
-                          style: TextStyle(
-                            color: Colors.green,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
+                      if (paymentStatus == 'Approved') ...[
+  const Text(
+    'Payment confirmed. Your order is being processed.',
+    style: TextStyle(
+      color: Colors.green,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+
+  const SizedBox(height: 12),
+
+  Row(
+    children: [
+      Expanded(
+        child: ElevatedButton.icon(
+          onPressed: () {
+            downloadMarketplaceReceiptPdf(
+              context,
+              order,
+              doc.id,
+            );
+          },
+          icon: const Icon(Icons.picture_as_pdf),
+          label: const Text('Download PDF'),
+        ),
       ),
-    );
-  }
-}
+
+      const SizedBox(width: 8),
+
+      Expanded(
+        child: ElevatedButton.icon(
+          onPressed: () {
+            downloadMarketplaceReceiptImage(
+              context,
+              order,
+              doc.id,
+            );
+          },
+          icon: const Icon(Icons.image),
+          label: const Text('Download Image'),
+        ),
+      ),
+    ],
+  ),
+],
 
 class AdminMarketplaceOrdersScreen extends StatelessWidget {
   const AdminMarketplaceOrdersScreen({super.key});
