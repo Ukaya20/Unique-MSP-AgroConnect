@@ -2529,17 +2529,18 @@ builder: (context, snapshot) {
     );
   }
 
-  if (snapshot.hasError) {
-    return const Center(
-      child: Text('Unable to load products.'),
-    );
-  }
+  
+if (snapshot.hasError) {
+  return const Center(
+    child: Text('Unable to load products.'),
+  );
+}
 
-  final List<QueryDocumentSnapshot<Map<String, dynamic>>> products =
-    snapshot.data?.docs ?? [];
+final products = snapshot.data?.docs ?? [];
 
 final filteredProducts = products.where((doc) {
-  final Map<String, dynamic> product = doc.data();
+  final Map<String, dynamic> product =
+      doc.data() as Map<String, dynamic>;
 
   final name =
       (product['name'] ?? '').toString().toLowerCase();
@@ -2551,25 +2552,25 @@ final filteredProducts = products.where((doc) {
       category.contains(searchText);
 }).toList();
 
-                if (filteredProducts.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.storefront_outlined,
-                          size: 65,
-                          color: Colors.grey,
-                        ),
-                        SizedBox(height: 15),
-                        Text(
-                          'No products available yet.',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      ],
-                    ),
-                  );
-                }
+if (filteredProducts.isEmpty) {
+  return const Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.storefront_outlined,
+          size: 65,
+          color: Colors.grey,
+        ),
+        SizedBox(height: 15),
+        Text(
+          'No products available yet.',
+          style: TextStyle(fontSize: 16),
+        ),
+      ],
+    ),
+  );
+}
 
                 return GridView.builder(
                   padding: const EdgeInsets.all(15),
