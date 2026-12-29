@@ -5694,7 +5694,7 @@ setState(() {
   }
 }
                 
-Future<void> generateMarketplaceReceipt(
+Future<Uint8List> generateMarketplaceReceipt(
   Map<String, dynamic> order, {
   required String orderId,
 }) async {
@@ -5872,9 +5872,7 @@ Future<void> generateMarketplaceReceipt(
 
   final pdfBytes = await pdf.save();
 
-await Printing.layoutPdf(
-  onLayout: (format) async => pdfBytes,
-);
+return pdfBytes;
 }
 
 pw.TableRow receiptRow(String label, String value) {
