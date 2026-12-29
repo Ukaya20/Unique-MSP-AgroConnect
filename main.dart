@@ -2535,20 +2535,21 @@ builder: (context, snapshot) {
     );
   }
 
-  final products = snapshot.data?.docs ?? [];
+  final List<QueryDocumentSnapshot<Map<String, dynamic>>> products =
+    snapshot.data?.docs ?? [];
 
-  final filteredProducts = products.where((doc) {
-    final product = doc.data();
+final filteredProducts = products.where((doc) {
+  final Map<String, dynamic> product = doc.data();
 
-    final name =
-        (product['name'] ?? '').toString().toLowerCase();
+  final name =
+      (product['name'] ?? '').toString().toLowerCase();
 
-    final category =
-        (product['category'] ?? '').toString().toLowerCase();
+  final category =
+      (product['category'] ?? '').toString().toLowerCase();
 
-    return name.contains(searchText) ||
-        category.contains(searchText);
-  }).toList();
+  return name.contains(searchText) ||
+      category.contains(searchText);
+}).toList();
 
                 if (filteredProducts.isEmpty) {
                   return const Center(
