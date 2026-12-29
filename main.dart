@@ -3301,6 +3301,49 @@ Future<void> downloadMarketplaceReceiptPdf(
     );
   }
 }
+ Future<void> downloadMarketplaceReceiptImage(
+  BuildContext context,
+  Map<String, dynamic> order,
+  String orderId,
+) async {
+  try {
+    final pdfBytes = await generateMarketplaceReceipt(
+      order,
+      orderId: orderId,
+    );
+
+    final page = await Printing.raster(
+      pdfBytes,
+      pages: [0],
+      dpi: 200,
+    ).first;
+
+    final imageBytes = await page.toPng();
+
+    await FileSaver.instance.saveToDownloads(
+      name: 'MSP-$orderId',
+      bytes: imageBytes,
+      fileExtension: 'png',
+      mimeType: MimeType.png,
+    );
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Receipt image downloaded successfully.'),
+      ),
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Image download failed: $e'),
+      ),
+    );
+  }
+}
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
