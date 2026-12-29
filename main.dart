@@ -165,7 +165,7 @@ class _AuthScreenState extends State<AuthScreen> {
   'acceptedTerms': true,
   'acceptedTermsAt': FieldValue.serverTimestamp(),
 });
-        message('Account created. You can now sign in.');
+        message('Account created successfully.');
       } else {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: email.text.trim(),
