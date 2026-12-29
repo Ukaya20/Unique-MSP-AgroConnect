@@ -1539,9 +1539,8 @@ const SizedBox(height: 16),
     ),
 
     const SizedBox(height: 22),
-
     // FOOTER
-    const Center(
+    Center(
       child: Column(
         children: [
           Icon(
