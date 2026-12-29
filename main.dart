@@ -493,6 +493,8 @@ const Text(
 );
 }
 }
+
+
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
@@ -502,41 +504,47 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int tab = 0;
+
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
   final questionController = TextEditingController();
+
   final List<Map<String, String>> requests = [];
+
   File? selectedRequestImage;
   File? selectedRequestVideo;
 
-Future<void> pickRequestVideo() async {
-  final picked = await ImagePicker().pickVideo(
-    source: ImageSource.gallery,
-    maxDuration: const Duration(minutes: 5),
-  );
+  // PICK REQUEST VIDEO
+  Future<void> pickRequestVideo() async {
+    final picked = await ImagePicker().pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 5),
+    );
 
-  if (picked == null || !mounted) return;
+    if (picked == null || !mounted) return;
 
-  setState(() {
-    selectedRequestVideo = File(picked.path);
-  });
-}
-Future<void> pickRequestImage() async {
-  final picker = ImagePicker();
+    setState(() {
+      selectedRequestVideo = File(picked.path);
+    });
+  }
 
-  final picked = await picker.pickImage(
-    source: ImageSource.gallery,
-    imageQuality: 70,
-    maxWidth: 1200,
-  );
+  // PICK REQUEST IMAGE
+  Future<void> pickRequestImage() async {
+    final picker = ImagePicker();
 
-  if (picked == null) return;
-  if (!mounted) return;
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+      maxWidth: 1200,
+    );
 
-  setState(() {
-    selectedRequestImage = File(picked.path);
-  });
-}
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      selectedRequestImage = File(picked.path);
+    });
+  }
+
   @override
   void dispose() {
     nameController.dispose();
@@ -545,625 +553,1151 @@ Future<void> pickRequestImage() async {
     super.dispose();
   }
 
+  // CALL COOPERATIVE SUPPORT
   Future<void> callSupport() async {
-    final uri = Uri(scheme: 'tel', path: '08089104414');
+    final uri = Uri(
+      scheme: 'tel',
+      path: '08089104414',
+    );
+
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please call 08089104414.')),
+        const SnackBar(
+          content: Text('Please call 08089104414.'),
+        ),
       );
     }
   }
+
+  // UPLOAD REQUEST VIDEO TO CLOUDINARY
   Future<String?> uploadRequestVideo(File videoFile) async {
-  final uri = Uri.parse(
-    'https://api.cloudinary.com/v1_1/p58wssh2/video/upload',
-  );
-
-  final request = http.MultipartRequest('POST', uri)
-    ..fields['upload_preset'] = 'agroconnect_farmer_images'
-    ..files.add(
-      await http.MultipartFile.fromPath(
-        'file',
-        videoFile.path,
-      ),
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/p58wssh2/video/upload',
     );
 
-  final response = await request.send();
-  final responseData = await response.stream.bytesToString();
-  final result = jsonDecode(responseData);
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['upload_preset'] = 'agroconnect_farmer_images'
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          videoFile.path,
+        ),
+      );
 
-  if (response.statusCode == 200) {
-    final secureUrl = result['secure_url'];
+    final response = await request.send();
+    final responseData = await response.stream.bytesToString();
+    final result = jsonDecode(responseData);
 
-    if (secureUrl is String && secureUrl.isNotEmpty) {
-      return secureUrl;
+    if (response.statusCode == 200) {
+      final secureUrl = result['secure_url'];
+
+      if (secureUrl is String && secureUrl.isNotEmpty) {
+        return secureUrl;
+      }
+
+      throw Exception(
+        'Cloudinary did not return a valid video URL.',
+      );
     }
 
-    throw Exception('Cloudinary did not return a valid video URL.');
+    throw Exception(
+      'Cloudinary video upload failed: $responseData',
+    );
   }
 
-  throw Exception('Cloudinary video upload failed: $responseData');
-}
+  // UPLOAD REQUEST IMAGE TO CLOUDINARY
   Future<String?> uploadRequestImage(File imageFile) async {
-  final uri = Uri.parse(
-    'https://api.cloudinary.com/v1_1/p58wssh2/image/upload',
-  );
-
-  final request = http.MultipartRequest('POST', uri)
-    ..fields['upload_preset'] = 'agroconnect_farmer_images'
-    ..files.add(
-      await http.MultipartFile.fromPath(
-        'file',
-        imageFile.path,
-      ),
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/p58wssh2/image/upload',
     );
 
-  final response = await request.send();
-  final responseData = await response.stream.bytesToString();
-  final result = jsonDecode(responseData);
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['upload_preset'] = 'agroconnect_farmer_images'
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          imageFile.path,
+        ),
+      );
 
-  if (response.statusCode == 200) {
-    final secureUrl = result['secure_url'];
+    final response = await request.send();
+    final responseData = await response.stream.bytesToString();
+    final result = jsonDecode(responseData);
 
-    if (secureUrl is String && secureUrl.isNotEmpty) {
-      return secureUrl;
+    if (response.statusCode == 200) {
+      final secureUrl = result['secure_url'];
+
+      if (secureUrl is String && secureUrl.isNotEmpty) {
+        return secureUrl;
+      }
+
+      throw Exception(
+        'Cloudinary did not return a valid image URL.',
+      );
     }
 
-    throw Exception('Cloudinary did not return a valid image URL.');
-  }
-
-  throw Exception('Cloudinary image upload failed: $responseData');
-}
-Future<void> submitRequest() async {
-  if (nameController.text.trim().isEmpty ||
-      phoneController.text.trim().isEmpty ||
-      questionController.text.trim().isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please enter your name, phone number and question.'),
-      ),
+    throw Exception(
+      'Cloudinary image upload failed: $responseData',
     );
-    return;
   }
 
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text('Please sign in again before submitting your request.'),
-    ),
-  );
-  return;
-  }
-  try {
-    String imageUrl = '';
-    String videoUrl = '';
-    if (selectedRequestVideo != null) {
-  final uploadedVideoUrl =
-      await uploadRequestVideo(selectedRequestVideo!);
+  // SUBMIT FARMER REQUEST
+  Future<void> submitRequest() async {
+    if (nameController.text.trim().isEmpty ||
+        phoneController.text.trim().isEmpty ||
+        questionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please enter your name, phone number and question.',
+          ),
+        ),
+      );
+      return;
+    }
 
-  if (uploadedVideoUrl == null || uploadedVideoUrl.isEmpty) {
-    throw Exception('Video upload did not return a valid URL.');
-  }
+    final user = FirebaseAuth.instance.currentUser;
 
-  videoUrl = uploadedVideoUrl;
-}
-    if (selectedRequestImage != null) {
-  final uploadedUrl =
-      await uploadRequestImage(selectedRequestImage!);
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please sign in again before submitting your request.',
+          ),
+        ),
+      );
+      return;
+    }
 
-  if (uploadedUrl == null || uploadedUrl.isEmpty) {
-    throw Exception('Image upload did not return a valid URL.');
-  }
+    try {
+      String imageUrl = '';
+      String videoUrl = '';
 
-  imageUrl = uploadedUrl;
-}
-    await FirebaseFirestore.instance
-        .collection('farmer_requests')
-        .add({
-      'userId': user.uid,
-      'name': nameController.text.trim(),
-      'phone': phoneController.text.trim(),
-      'question': questionController.text.trim(),
-      'imageUrl': imageUrl,
-          'videoUrl': videoUrl,
-      'status': 'Pending',
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+      if (selectedRequestVideo != null) {
+        final uploadedVideoUrl =
+            await uploadRequestVideo(selectedRequestVideo!);
 
-    if (!mounted) return;
+        if (uploadedVideoUrl == null ||
+            uploadedVideoUrl.isEmpty) {
+          throw Exception(
+            'Video upload did not return a valid URL.',
+          );
+        }
 
-    setState(() {
-      requests.insert(0, {
-        'videoUrl': videoUrl,
+        videoUrl = uploadedVideoUrl;
+      }
+
+      if (selectedRequestImage != null) {
+        final uploadedImageUrl =
+            await uploadRequestImage(selectedRequestImage!);
+
+        if (uploadedImageUrl == null ||
+            uploadedImageUrl.isEmpty) {
+          throw Exception(
+            'Image upload did not return a valid URL.',
+          );
+        }
+
+        imageUrl = uploadedImageUrl;
+      }
+
+      await FirebaseFirestore.instance
+          .collection('farmer_requests')
+          .add({
+        'userId': user.uid,
         'name': nameController.text.trim(),
         'phone': phoneController.text.trim(),
         'question': questionController.text.trim(),
         'imageUrl': imageUrl,
+        'videoUrl': videoUrl,
+        'status': 'Pending',
+        'createdAt': FieldValue.serverTimestamp(),
       });
-      selectedRequestImage = null;
-      selectedRequestVideo = null;
-      tab = 2;
-    });
 
-    nameController.clear();
-    phoneController.clear();
-    questionController.clear();
+      if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Your request has been submitted successfully.'),
-      ),
-    );
-  } catch (e) {
-    if (!mounted) return;
+      setState(() {
+        requests.insert(0, {
+          'videoUrl': videoUrl,
+          'name': nameController.text.trim(),
+          'phone': phoneController.text.trim(),
+          'question': questionController.text.trim(),
+          'imageUrl': imageUrl,
+        });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Request submission failed: $e'),
-      ),
-    );
+        selectedRequestImage = null;
+        selectedRequestVideo = null;
+        tab = 2;
+      });
+
+      nameController.clear();
+      phoneController.clear();
+      questionController.clear();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your request has been submitted successfully.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Request submission failed: $e'),
+        ),
+      );
+    }
   }
-}
 
+  // SIGN OUT
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
   }
-void openProfile() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => ProfileScreen(),
-    ),
-  );
-}
+
+  // OPEN PROFILE
+  void openProfile() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ProfileScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final pages = [_home(), _ask(), _requests(), _learning(), _profile()];
+    final pages = [
+      _home(),
+      _ask(),
+      _requests(),
+      _learning(),
+      _profile(),
+    ];
+
     return Scaffold(
       appBar: AppBar(
-  backgroundColor: forest,
-  foregroundColor: Colors.white,
-  elevation: 0,
-  centerTitle: false,
-                leading: Padding(
-  padding: const EdgeInsets.all(8),
-  child: StreamBuilder<DocumentSnapshot>(
-    stream: FirebaseFirestore.instance
-        .collection('users')
-        .doc(FirebaseAuth.instance.currentUser!.uid)
-        .snapshots(),
-    builder: (context, snapshot) {
-      final data = snapshot.data?.data() as Map<String, dynamic>?;
-      final photo = data?['profileImage'] as String?;
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: StreamBuilder<DocumentSnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .doc(FirebaseAuth.instance.currentUser!.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              final data =
+                  snapshot.data?.data() as Map<String, dynamic>?;
 
-      return GestureDetector(
-        onTap: openProfile,
-        child: CircleAvatar(
-          backgroundColor: Colors.white,
-          backgroundImage: photo != null && photo.isNotEmpty
-              ? MemoryImage(base64Decode(photo))
-              : null,
-          child: photo == null || photo.isEmpty
-              ? const Icon(Icons.person, color: forest)
-              : null,
+              final photo = data?['profileImage'] as String?;
+
+              return GestureDetector(
+                onTap: openProfile,
+                child: CircleAvatar(
+                  backgroundColor: Colors.white,
+                  backgroundImage:
+                      photo != null && photo.isNotEmpty
+                          ? MemoryImage(base64Decode(photo))
+                          : null,
+                  child: photo == null || photo.isEmpty
+                      ? const Icon(
+                          Icons.person,
+                          color: forest,
+                        )
+                      : null,
+                ),
+              );
+            },
+          ),
         ),
-      );
-    },
-  ),
-),
-        title: const Text('Unique MSP AgroConnect',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text(
+          'Unique MSP AgroConnect',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
+        ),
         actions: [
-
-  IconButton(onPressed: callSupport, icon: const Icon(Icons.call)),
-    IconButton(onPressed: signOut, icon: const Icon(Icons.logout)),
-],
+          IconButton(
+            onPressed: callSupport,
+            icon: const Icon(Icons.call),
+          ),
+          IconButton(
+            onPressed: signOut,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
       ),
       body: Container(
-  decoration: const BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [
-        Color(0xFFF1F8E9),
-        Color(0xFFF6F8F5),
-      ],
-    ),
-  ),
-  child: pages[tab],
-),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFF1F8E9),
+              Color(0xFFF6F8F5),
+            ],
+          ),
+        ),
+        child: pages[tab],
+      ),
       bottomNavigationBar: NavigationBar(
-  backgroundColor: Colors.white,
-  indicatorColor: const Color(0xFFDCEED8),
-  elevation: 3,
-  height: 70,
-  selectedIndex: tab,
-  onDestinationSelected: (v) => setState(() => tab = v),
-  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-  destinations: const [
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home, color: forest),
-      label: 'Home',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.support_agent_outlined),
-      selectedIcon: Icon(Icons.support_agent, color: forest),
-      label: 'Ask for Help',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.assignment_outlined),
-      selectedIcon: Icon(Icons.assignment, color: forest),
-      label: 'My Requests',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.school_outlined),
-      selectedIcon: Icon(Icons.school, color: forest),
-      label: 'Learn',
-    ),
-        NavigationDestination(
-      icon: Icon(Icons.person_outline),
-      selectedIcon: Icon(Icons.person, color: forest),
-      label: 'Profile',
-    ),
-  ],
-),
-);
-}
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFDCEED8),
+        elevation: 3,
+        height: 70,
+        selectedIndex: tab,
+        onDestinationSelected: (v) {
+          setState(() => tab = v);
+        },
+        labelBehavior:
+            NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(
+              Icons.home,
+              color: forest,
+            ),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.support_agent_outlined),
+            selectedIcon: Icon(
+              Icons.support_agent,
+              color: forest,
+            ),
+            label: 'Ask for Help',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(
+              Icons.assignment,
+              color: forest,
+            ),
+            label: 'My Requests',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.school_outlined),
+            selectedIcon: Icon(
+              Icons.school,
+              color: forest,
+            ),
+            label: 'Learn',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(
+              Icons.person,
+              color: forest,
+            ),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
 
-Widget _home() => ListView(
-  padding: const EdgeInsets.all(18),
-  children: [
+  // HOME DASHBOARD
+  Widget _home() => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          // USER WELCOME HEADER
+          StreamBuilder<DocumentSnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .doc(FirebaseAuth.instance.currentUser!.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              final data =
+                  snapshot.data?.data() as Map<String, dynamic>?;
 
-    // USER WELCOME HEADER
-    StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(FirebaseAuth.instance.currentUser!.uid)
-          .snapshots(),
-      builder: (context, snapshot) {
-        final data =
-            snapshot.data?.data() as Map<String, dynamic>?;
+              final userName = data?['fullName'] ?? 'Farmer';
+              final photo = data?['profileImage'] as String?;
 
-        final userName = data?['fullName'] ?? 'Farmer';
-        final photo = data?['profileImage'] as String?;
+              return Row(
+                children: [
+                  GestureDetector(
+                    onTap: openProfile,
+                    child: CircleAvatar(
+                      radius: 27,
+                      backgroundColor: const Color(0xFFE8F5E9),
+                      backgroundImage:
+                          photo != null && photo.isNotEmpty
+                              ? MemoryImage(base64Decode(photo))
+                              : null,
+                      child: photo == null || photo.isEmpty
+                          ? const Icon(
+                              Icons.person,
+                              color: forest,
+                              size: 30,
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Welcome back 👋',
+                          style: TextStyle(
+                            color: Colors.black54,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          userName.toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                            color: forest,
+                          ),
+                        ),
+                        const Text(
+                          'Smart Farming, Better Harvest',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.notifications_none,
+                    color: forest,
+                    size: 27,
+                  ),
+                ],
+              );
+            },
+          ),
 
-        return Row(
-          children: [
-            GestureDetector(
-              onTap: openProfile,
-              child: CircleAvatar(
-                radius: 27,
-                backgroundColor: const Color(0xFFE8F5E9),
-                backgroundImage:
-                    photo != null && photo.isNotEmpty
-                        ? MemoryImage(base64Decode(photo))
-                        : null,
-                child: photo == null || photo.isEmpty
-                    ? const Icon(
-                        Icons.person,
-                        color: forest,
-                        size: 30,
-                      )
-                    : null,
+          const SizedBox(height: 22),
+
+          // MAIN DASHBOARD BANNER
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [
+                  forest,
+                  Color(0xFF267344),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.agriculture,
+                      color: orange,
+                      size: 42,
+                    ),
+                    Spacer(),
+                    Icon(
+                      Icons.eco,
+                      color: Colors.white24,
+                      size: 45,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Welcome to AgroConnect',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 23,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Your Farming. Our Support. Better Harvests.',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    setState(() => tab = 1);
+                  },
+                  icon: const Icon(Icons.support_agent),
+                  label: const Text('Get Farming Support'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: orange,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // SEARCH
+          TextField(
+            decoration: InputDecoration(
+              hintText: 'Search help, services, lessons...',
+              prefixIcon: const Icon(
+                Icons.search,
+                color: forest,
+              ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.all(15),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            onSubmitted: (value) {
+              final query = value.toLowerCase();
+
+              if (query.contains('learn') ||
+                  query.contains('lesson') ||
+                  query.contains('training')) {
+                setState(() => tab = 3);
+              } else if (query.contains('request') ||
+                  query.contains('help') ||
+                  query.contains('question') ||
+                  query.contains('mechanisation') ||
+                  query.contains('service')) {
+                setState(() => tab = 1);
+              } else if (query.contains('profile')) {
+                setState(() => tab = 4);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Try searching help, mechanisation, lessons or profile.',
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+
+          const SizedBox(height: 22),
+
+          // WEATHER PANEL
+          Card(
+            elevation: 0,
+            color: const Color(0xFFE8F5E9),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.all(16),
+              child: Row(
                 children: [
-                  const Text(
-                    'Welcome back 👋',
-                    style: TextStyle(
-                      color: Colors.black54,
-                      fontSize: 13,
-                    ),
+                  Icon(
+                    Icons.cloud_outlined,
+                    size: 42,
+                    color: forest,
                   ),
-                  Text(
-                    userName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                      color: forest,
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Weather & Climate',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: forest,
+                          ),
+                        ),
+                        SizedBox(height: 5),
+                        Text(
+                          'Local temperature and weather updates coming soon.',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ],
                     ),
-                  ),
-                  const Text(
-                    'Smart Farming, Better Harvest',
-                    style: TextStyle(fontSize: 11),
                   ),
                 ],
               ),
             ),
-            const Icon(
-              Icons.notifications_none,
+          ),
+
+          const SizedBox(height: 22),
+
+          // QUICK SERVICES
+          const Text(
+            'Our Farming Services',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
               color: forest,
-              size: 27,
             ),
-          ],
-        );
-      },
-    ),
+          ),
 
-    const SizedBox(height: 22),
+          const SizedBox(height: 14),
 
-    // MAIN DASHBOARD BANNER
-    Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            forest,
-            Color(0xFF267344),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.95,
             children: [
-              Icon(
-                Icons.agriculture,
-                color: orange,
-                size: 42,
+              _homeServiceCard(
+                Icons.question_answer,
+                'Ask for Help',
+                'Get farming guidance',
+                forest,
+                () => setState(() => tab = 1),
               ),
-              Spacer(),
-              Icon(
-                Icons.eco,
-                color: Colors.white24,
-                size: 45,
+              _homeServiceCard(
+                Icons.agriculture,
+                'Mechanisation',
+                'Request farm services',
+                orange,
+                () => setState(() => tab = 1),
+              ),
+              _homeServiceCard(
+                Icons.school,
+                'Learning Centre',
+                'Explore farming lessons',
+                purple,
+                () => setState(() => tab = 3),
+              ),
+              _homeServiceCard(
+                Icons.phone_in_talk,
+                'Call Support',
+                '08089104414',
+                forest,
+                callSupport,
               ),
             ],
           ),
-          const SizedBox(height: 18),
+
+          const SizedBox(height: 22),
+
+          // MARKETPLACE PREVIEW
+          Card(
+            elevation: 0,
+            color: const Color(0xFFFFF3E0),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.storefront,
+                    color: orange,
+                    size: 38,
+                  ),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Agro Marketplace',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: 5),
+                        Text(
+                          'Agricultural products and cooperative services.',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          // COOPERATIVE ANNOUNCEMENTS
           const Text(
-            'Welcome to AgroConnect',
+            'Cooperative Announcements',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 23,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: forest,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('announcements')
+                .orderBy('createdAt', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return const Text(
+                  'Unable to load announcements right now.',
+                );
+              }
+
+              final announcements =
+                  snapshot.data?.docs ?? [];
+
+              if (announcements.isEmpty) {
+                return const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'There are no new announcements yet.',
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                children: announcements.map((announcement) {
+                  final data = announcement.data();
+
+                  return Card(
+                    elevation: 1,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFE8F5E9),
+                        child: Icon(
+                          Icons.campaign,
+                          color: forest,
+                        ),
+                      ),
+                      title: Text(
+                        data['title'] ?? 'Announcement',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        data['message'] ?? '',
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+
+          const SizedBox(height: 16),
+
+          // FARM MARKETPLACE
+          Card(
+            elevation: 3,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 12,
+              ),
+              leading: Container(
+                width: 55,
+                height: 55,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3E0),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(
+                  Icons.storefront,
+                  color: Color(0xFFF28C28),
+                  size: 32,
+                ),
+              ),
+              title: const Text(
+                'Farm Marketplace',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 17,
+                  color: forest,
+                ),
+              ),
+              subtitle: const Text(
+                'Explore farm products, seeds, fertilizers and equipment.',
+              ),
+              trailing: const Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: Color(0xFFF28C28),
+              ),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        const FarmerMarketplaceScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // APPROVED COOPERATIVE MEMBER REQUEST ACCESS
+          StreamBuilder<DocumentSnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .doc(FirebaseAuth.instance.currentUser!.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData ||
+                  !snapshot.data!.exists) {
+                return const SizedBox.shrink();
+              }
+
+              final userData =
+                  snapshot.data!.data() as Map<String, dynamic>;
+
+              if (userData['accountType'] !=
+                      'Cooperative Member' ||
+                  userData['status'] != 'approved') {
+                return const SizedBox.shrink();
+              }
+
+              return Card(
+                color: const Color(0xFFE8F5E9),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.people,
+                    color: forest,
+                    size: 30,
+                  ),
+                  title: const Text(
+                    'Farmer Requests',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'View farmers’ questions and provide assistance.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const FarmerRequestsScreen(),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 22),
+
+          // FOOTER
+          const Center(
+            child: Column(
+              children: [
+                Icon(
+                  Icons.eco,
+                  color: forest,
+                  size: 28,
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Unique MSP Cooperative Society – Wamba',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.black54,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                SizedBox(height: 5),
+                Text(
+                  'Smart Farming, Better Harvest',
+                  style: TextStyle(
+                    color: forest,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+        ],
+      );
+
+  // HOME SERVICE CARD
+  Widget _homeServiceCard(
+    IconData icon,
+    String title,
+    String subtitle,
+    Color color,
+    VoidCallback action,
+  ) =>
+      Card(
+        elevation: 2,
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: action,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 25,
+                  backgroundColor: color.withOpacity(0.12),
+                  child: Icon(
+                    icon,
+                    color: color,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: forest,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.black54,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  // ACTION CARD
+  Widget _actionCard(
+    IconData icon,
+    String title,
+    String subtitle,
+    VoidCallback action,
+  ) =>
+      Card(
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 10),
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: const Color(0xFFFFE8D1),
+            child: Icon(
+              icon,
+              color: purple,
+            ),
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(subtitle),
+          trailing: const Icon(
+            Icons.chevron_right,
+            color: orange,
+          ),
+          onTap: action,
+        ),
+      );
+
+  // ASK FOR HELP
+  Widget _ask() => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'Send us your farming question',
+            style: TextStyle(
+              fontSize: 21,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
           const Text(
-            'Your Farming. Our Support. Better Harvests.',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-            ),
+            'Describe your crop, livestock, equipment or farm problem.',
           ),
           const SizedBox(height: 18),
-          ElevatedButton.icon(
-            onPressed: () => setState(() => tab = 1),
-            icon: const Icon(Icons.support_agent),
-            label: const Text('Get Farming Support'),
-            style: ElevatedButton.styleFrom(
+
+          TextField(
+            controller: nameController,
+            decoration: const InputDecoration(
+              labelText: 'Your full name',
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'Phone number',
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: questionController,
+            minLines: 5,
+            maxLines: 8,
+            decoration: const InputDecoration(
+              labelText: 'Describe your question or problem',
+              alignLabelWithHint: true,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          OutlinedButton.icon(
+            onPressed: pickRequestImage,
+            icon: const Icon(Icons.add_a_photo),
+            label: const Text('Attach Problem Picture'),
+          ),
+
+          const SizedBox(height: 8),
+
+          OutlinedButton.icon(
+            onPressed: pickRequestVideo,
+            icon: const Icon(Icons.video_library),
+            label: const Text(
+              'Attach Short Video (up to 5 minutes)',
+            ),
+          ),
+
+          if (selectedRequestVideo != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.video_file,
+                    color: purple,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Video selected: ${selectedRequestVideo!.path.split('/').last}',
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      setState(() {
+                        selectedRequestVideo = null;
+                      });
+                    },
+                    icon: const Icon(Icons.close),
+                    tooltip: 'Remove video',
+                  ),
+                ],
+              ),
+            ),
+
+          if (selectedRequestImage != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Image.file(
+                selectedRequestImage!,
+                height: 180,
+                fit: BoxFit.contain,
+              ),
+            ),
+
+          const SizedBox(height: 18),
+
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
               backgroundColor: orange,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 13,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+              foregroundColor: Colors.black,
+            ),
+            onPressed: submitRequest,
+            icon: const Icon(Icons.send),
+            label: const Text('Submit request'),
+          ),
+
+          const SizedBox(height: 10),
+
+          const Text(
+            'Your request will be shared with the cooperative. You can track its status and view responses under My Requests.',
+            style: TextStyle(
+              color: Colors.black54,
+              fontSize: 12,
             ),
           ),
         ],
-      ),
-    ),
+      );
 
-    const SizedBox(height: 20),
+  // MY REQUESTS
+  Widget _requests() {
+    final user = FirebaseAuth.instance.currentUser;
 
-    // SEARCH
-    TextField(
-      decoration: InputDecoration(
-        hintText: 'Search help, services, lessons...',
-        prefixIcon: const Icon(
-          Icons.search,
-          color: forest,
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.all(15),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-      ),
-      onSubmitted: (value) {
-        final query = value.toLowerCase();
+    if (user == null) {
+      return const Center(
+        child: Text('Please sign in to view your requests.'),
+      );
+    }
 
-        if (query.contains('learn') ||
-            query.contains('lesson') ||
-            query.contains('training')) {
-          setState(() => tab = 3);
-        } else if (query.contains('request') ||
-            query.contains('help') ||
-            query.contains('question') ||
-            query.contains('mechanisation') ||
-            query.contains('service')) {
-          setState(() => tab = 1);
-        } else if (query.contains('profile')) {
-          setState(() => tab = 4);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Try searching help, mechanisation, lessons or profile.',
-              ),
-            ),
-          );
-        }
-      },
-    ),
-
-    const SizedBox(height: 22),
-
-    // WEATHER PANEL - READY FOR WEATHER API
-    Card(
-      elevation: 0,
-      color: const Color(0xFFE8F5E9),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(
-              Icons.cloud_outlined,
-              size: 42,
-              color: forest,
-            ),
-            SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Weather & Climate',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: forest,
-                    ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    'Local temperature and weather updates coming soon.',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-
-    const SizedBox(height: 22),
-
-    // QUICK SERVICES
-    const Text(
-      'Our Farming Services',
-      style: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-        color: forest,
-      ),
-    ),
-
-    const SizedBox(height: 14),
-
-    GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 0.95,
-      children: [
-        _homeServiceCard(
-          Icons.question_answer,
-          'Ask for Help',
-          'Get farming guidance',
-          forest,
-          () => setState(() => tab = 1),
-        ),
-        _homeServiceCard(
-          Icons.agriculture,
-          'Mechanisation',
-          'Request farm services',
-          orange,
-          () => setState(() => tab = 1),
-        ),
-        _homeServiceCard(
-          Icons.school,
-          'Learning Centre',
-          'Explore farming lessons',
-          purple,
-          () => setState(() => tab = 3),
-        ),
-        _homeServiceCard(
-          Icons.phone_in_talk,
-          'Call Support',
-          '08089104414',
-          forest,
-          callSupport,
-        ),
-      ],
-    ),
-
-    const SizedBox(height: 22),
-
-    // MARKETPLACE PREVIEW
-    Card(
-      elevation: 0,
-      color: const Color(0xFFFFF3E0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(
-              Icons.storefront,
-              color: orange,
-              size: 38,
-            ),
-            SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Agro Marketplace',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    'Agricultural products and cooperative services.',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-
-    const SizedBox(height: 22),
-
-    // COOPERATIVE ANNOUNCEMENTS
-    const Text(
-      'Cooperative Announcements',
-      style: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-        color: forest,
-      ),
-    ),
-
-    const SizedBox(height: 12),
-
-    StreamBuilder<QuerySnapshot>(
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
-          .collection('announcements')
-          .orderBy('createdAt', descending: true)
+          .collection('farmer_requests')
+          .where('userId', isEqualTo: user.uid)
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState ==
@@ -1174,757 +1708,255 @@ Widget _home() => ListView(
         }
 
         if (snapshot.hasError) {
-          return const Text(
-            'Unable to load announcements right now.',
+          return Center(
+            child: Text(
+              'Unable to load your requests: ${snapshot.error}',
+            ),
           );
         }
 
-        final announcements =
-            snapshot.data?.docs ?? [];
+        final userRequests =
+            (snapshot.data?.docs ?? []).toList();
 
-        if (announcements.isEmpty) {
-          return const Card(
+        userRequests.sort((a, b) {
+          final aTime = a.data()['createdAt'];
+          final bTime = b.data()['createdAt'];
+
+          if (aTime == null || bTime == null) {
+            return 0;
+          }
+
+          return bTime.compareTo(aTime);
+        });
+
+        if (userRequests.isEmpty) {
+          return const Center(
             child: Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.all(20),
               child: Text(
-                'There are no new announcements yet.',
+                'You have not submitted any requests yet.',
               ),
             ),
           );
         }
 
-        return Column(
-          children: announcements.map((announcement) {
-            final data =
-                announcement.data()
-                    as Map<String, dynamic>;
-
-            return Card(
-              elevation: 1,
-              margin: const EdgeInsets.only(bottom: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFE8F5E9),
-                  child: Icon(
-                    Icons.campaign,
-                    color: forest,
-                  ),
-                ),
-                title: Text(
-                  data['title'] ?? 'Announcement',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                subtitle: Text(
-                  data['message'] ?? '',
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
-    ),
-
-    const SizedBox(height: 16),
-    // FARM MARKETPLACE
-Card(
-  elevation: 3,
-  color: Colors.white,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(18),
-  ),
-  child: ListTile(
-    contentPadding: const EdgeInsets.symmetric(
-      horizontal: 18,
-      vertical: 12,
-    ),
-    leading: Container(
-      width: 55,
-      height: 55,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3E0),
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: const Icon(
-        Icons.storefront,
-        color: Color(0xFFF28C28),
-        size: 32,
-      ),
-    ),
-    title: const Text(
-      'Farm Marketplace',
-      style: TextStyle(
-        fontWeight: FontWeight.bold,
-        fontSize: 17,
-        color: forest,
-      ),
-    ),
-    subtitle: const Text(
-      'Explore farm products, seeds, fertilizers and equipment.',
-    ),
-    trailing: const Icon(
-      Icons.arrow_forward_ios,
-      size: 16,
-      color: Color(0xFFF28C28),
-    ),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              const FarmerMarketplaceScreen(),
-        ),
-      );
-    },
-  ),
-),
-const SizedBox(height: 16),
-    // APPROVED COOPERATIVE MEMBER REQUEST ACCESS
-    StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(FirebaseAuth.instance.currentUser!.uid)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData ||
-            !snapshot.data!.exists) {
-          return const SizedBox.shrink();
-        }
-
-        final userData =
-            snapshot.data!.data()
-                as Map<String, dynamic>;
-
-        if (userData['accountType'] !=
-                'Cooperative Member' ||
-            userData['status'] != 'approved') {
-          return const SizedBox.shrink();
-        }
-
-        return Card(
-          color: const Color(0xFFE8F5E9),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: ListTile(
-            leading: const Icon(
-              Icons.people,
-              color: forest,
-              size: 30,
-            ),
-            title: const Text(
-              'Farmer Requests',
+        return ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            const Text(
+              'My requests',
               style: TextStyle(
+                fontSize: 21,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            subtitle: const Text(
-              'View farmers’ questions and provide assistance.',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      const FarmerRequestsScreen(),
-                ),
-              );
-            },
-          ),
-        );
-      },
-    ),
 
-    const SizedBox(height: 22),
+            const SizedBox(height: 12),
 
-    // FOOTER
-    const Center(
-      child: Column(
-        children: [
-          Icon(
-            Icons.eco,
-            color: forest,
-            size: 28,
-          ),
-          SizedBox(height: 6),
-          Text(
-            'Unique MSP Cooperative Society – Wamba',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.black54,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          SizedBox(height: 5),
-          Text(
-            'Smart Farming, Better Harvest',
-            style: TextStyle(
-              color: forest,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
+            ...userRequests.map((request) {
+              final data = request.data();
+              final status = data['status'] ?? 'Pending';
+              final response = data['response'] ?? '';
 
-    const SizedBox(height: 20),
-  ],
-);
-  
-Widget _homeServiceCard(
-  IconData icon,
-  String title,
-  String subtitle,
-  Color color,
-  VoidCallback action,
-) =>
-    Card(
-      elevation: 2,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: action,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 25,
-                backgroundColor: color.withOpacity(0.12),
-                child: Icon(icon, color: color, size: 28),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: forest,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.black54,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-const SizedBox(height: 16),
-  // MY MARKETPLACE ORDERS
-Card(
-  elevation: 3,
-  color: Colors.white,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(18),
-  ),
-  child: ListTile(
-    contentPadding: const EdgeInsets.symmetric(
-      horizontal: 18,
-      vertical: 12,
-    ),
-    leading: Container(
-      width: 55,
-      height: 55,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8F5E9),
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: const Icon(
-        Icons.receipt_long,
-        color: forest,
-        size: 32,
-      ),
-    ),
-    title: const Text(
-      'My Marketplace Orders',
-      style: TextStyle(
-        fontWeight: FontWeight.bold,
-        fontSize: 17,
-        color: forest,
-      ),
-    ),
-    subtitle: const Text(
-      'Track orders, view bank details and submit payment references.',
-    ),
-    trailing: const Icon(
-      Icons.arrow_forward_ios,
-      size: 16,
-      color: orange,
-    ),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              const MyMarketplaceOrdersScreen(),
-        ),
-      );
-    },
-  ),
-),
-
-const SizedBox(height: 16),
-    // APPROVED COOPERATIVE MEMBER REQUEST ACCESS
-    StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(FirebaseAuth.instance.currentUser!.uid)
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData ||
-            !snapshot.data!.exists) {
-          return const SizedBox.shrink();
-        }
-
-        final userData =
-            snapshot.data!.data()
-                as Map<String, dynamic>;
-
-        if (userData['accountType'] !=
-                'Cooperative Member' ||
-            userData['status'] != 'approved') {
-          return const SizedBox.shrink();
-        }
-
-        return Card(
-          color: const Color(0xFFE8F5E9),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: ListTile(
-            leading: const Icon(
-              Icons.people,
-              color: forest,
-              size: 30,
-            ),
-            title: const Text(
-              'Farmer Requests',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            subtitle: const Text(
-              'View farmers’ questions and provide assistance.',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      const FarmerRequestsScreen(),
-                ),
-              );
-            },
-          ),
-        );
-      },
-    ),
-
-    const SizedBox(height: 22),
-    // FOOTER
-    Center(
-      child: Column(
-        children: [
-          Icon(
-            Icons.eco,
-            color: forest,
-            size: 28,
-          ),
-          SizedBox(height: 6),
-          Text(
-            'Unique MSP Cooperative Society – Wamba',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.black54,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          SizedBox(height: 5),
-          Text(
-            'Smart Farming, Better Harvest',
-            style: TextStyle(
-              color: forest,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
-
-        const SizedBox(height: 20),
-  ],
-);
-}
-
-Widget _homeServiceCard(
-  
-Widget _homeServiceCard(
-  IconData icon,
-  String title,
-  String subtitle,
-  Color color,
-  VoidCallback action,
-) =>
-    Card(
-      elevation: 2,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: action,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 25,
-                backgroundColor: color.withOpacity(0.12),
-                child: Icon(icon, color: color, size: 28),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: forest,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.black54,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-Widget _actionCard(
-  IconData icon,
-  String title,
-  String subtitle,
-  VoidCallback action,
-) =>
-    Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFFFFE8D1),
-          child: Icon(icon, color: purple),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right, color: orange),
-        onTap: action,
-      ),
-    );
-
-  Widget _ask() => ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text('Send us your farming question',
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          const Text('Describe your crop, livestock, equipment or farm problem.'),
-          const SizedBox(height: 18),
-          TextField(controller: nameController,
-              decoration: const InputDecoration(labelText: 'Your full name')),
-          const SizedBox(height: 12),
-          TextField(controller: phoneController, keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Phone number')),
-          const SizedBox(height: 12),
-          TextField(
-  controller: questionController,
-  minLines: 5,
-  maxLines: 8,
-  decoration: const InputDecoration(
-    labelText: 'Describe your question or problem',
-    alignLabelWithHint: true,
-  ),
-),
-const SizedBox(height: 12),
-
-OutlinedButton.icon(
-  onPressed: pickRequestImage,
-  icon: const Icon(Icons.add_a_photo),
-  label: const Text('Attach Problem Picture'),
-),
-const SizedBox(height: 8),
-
-OutlinedButton.icon(
-  onPressed: pickRequestVideo,
-  icon: const Icon(Icons.video_library),
-  label: const Text('Attach Short Video (up to 5 minutes)'),
-),
-
-if (selectedRequestVideo != null)
-  Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(
-      children: [
-        const Icon(Icons.video_file, color: purple),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Video selected: ${selectedRequestVideo!.path.split('/').last}',
-          ),
-        ),
-        IconButton(
-          onPressed: () => setState(() => selectedRequestVideo = null),
-          icon: const Icon(Icons.close),
-          tooltip: 'Remove video',
-        ),
-      ],
-    ),
-  ),
-if (selectedRequestImage != null)
-  Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Image.file(
-      selectedRequestImage!,
-      height: 180,
-      fit: BoxFit.contain,
-    ),
-  ),
-
-const SizedBox(height: 18),
-          FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.black),
-              onPressed: submitRequest, icon: const Icon(Icons.send),
-              label: const Text('Submit request')),
-          const SizedBox(height: 10),
-          const Text(
-  'Your request will be shared with the cooperative. You can track its status and view responses under My Requests.',
-  style: TextStyle(color: Colors.black54, fontSize: 12),
-),
-        ],
-      );
-  
-Widget _requests() {
-  final user = FirebaseAuth.instance.currentUser;
-
-  if (user == null) {
-    return const Center(child: Text('Please sign in to view your requests.'));
-  }
-
-  return StreamBuilder<QuerySnapshot>(
-    stream: FirebaseFirestore.instance
-        .collection('farmer_requests')
-        .where('userId', isEqualTo: user.uid)
-        .snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Center(child: CircularProgressIndicator());
-      }
-
-      if (snapshot.hasError) {
-        return Center(
-          child: Text('Unable to load your requests: ${snapshot.error}'),
-        );
-      }
-
-      final userRequests = snapshot.data?.docs ?? [];
-
-      userRequests.sort((a, b) {
-        final aTime = (a.data() as Map<String, dynamic>)['createdAt'];
-        final bTime = (b.data() as Map<String, dynamic>)['createdAt'];
-
-        if (aTime == null || bTime == null) return 0;
-        return bTime.compareTo(aTime);
-      });
-
-      if (userRequests.isEmpty) {
-        return const Center(
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: Text('You have not submitted any requests yet.'),
-          ),
-        );
-      }
-
-      return ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text(
-            'My requests',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          ...userRequests.map((request) {
-            final data = request.data() as Map<String, dynamic>;
-            final status = data['status'] ?? 'Pending';
-            final response = data['response'] ?? '';
-
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data['question'] ?? '',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data['question'] ?? '',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text('Phone: ${data['phone'] ?? ''}'),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Status: $status',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: forest,
+
+                      const SizedBox(height: 8),
+
+                      Text(
+                        'Phone: ${data['phone'] ?? ''}',
                       ),
-                    ),
-                    if (response.toString().isNotEmpty) ...[
-                      const Divider(height: 20),
-                      const Text(
-                        'Cooperative response:',
-                        style: TextStyle(
+
+                      const SizedBox(height: 6),
+
+                      Text(
+                        'Status: $status',
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: forest,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(response.toString()),
+
+                      if ((data['imageUrl'] ?? '')
+                          .toString()
+                          .isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Image.network(
+                          data['imageUrl'],
+                          height: 160,
+                          fit: BoxFit.contain,
+                          errorBuilder: (
+                            context,
+                            error,
+                            stackTrace,
+                          ) {
+                            return const Text(
+                              'Unable to display attached picture.',
+                            );
+                          },
+                        ),
+                      ],
+
+                      if ((data['videoUrl'] ?? '')
+                          .toString()
+                          .isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.video_file,
+                              color: forest,
+                            ),
+                            SizedBox(width: 6),
+                            Text('Video attached to this request'),
+                          ],
+                        ),
+                      ],
+
+                      if (response.toString().isNotEmpty) ...[
+                        const Divider(height: 20),
+                        const Text(
+                          'Cooperative response:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: forest,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(response.toString()),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            );
-          }),
-        ],
-      );
-    },
-  );
-}
-
-
-Widget _learning() {
-  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance
-        .collection('learning_lessons')
-        .orderBy('createdAt', descending: true)
-        .snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return const Center(
-          child: Text(
-            'Unable to load lessons. Please try again.',
-          ),
+              );
+            }),
+          ],
         );
-      }
-
-      if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
-      }
-
-      final lessons = snapshot.data?.docs ?? [];
-
-      return ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text(
-            'Farmer Learning Centre',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Practical farming guides and demonstrations from Unique MSP Cooperative Society.',
-          ),
-          const SizedBox(height: 16),
-
-          if (lessons.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(18),
-                child: Text(
-                  'No lessons have been published yet. Please check again later.',
-                ),
-              ),
-            ),
-
-          ...lessons.map((lesson) {
-            final data = lesson.data();
-
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: ListTile(
-                leading: const Icon(
-                  Icons.play_circle_outline,
-                  color: forest,
-                  size: 35,
-                ),
-                title: Text(
-                  (data['title'] ?? 'Farming Lesson').toString(),
-                ),
-                subtitle: Text(
-                  (data['description'] ?? '').toString(),
-                ),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                ),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => LessonViewerScreen(
-                        lesson: data,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            );
-          }),
-        ],
-      );
-    },
-  );
-}
-Widget _profile() {
-  return ProfileScreen();
-}
-void _info(String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
+      },
     );
+  }
+
+  // FARMER LEARNING CENTRE
+  Widget _learning() {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('learning_lessons')
+          .orderBy('createdAt', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text(
+              'Unable to load lessons. Please try again.',
+            ),
+          );
+        }
+
+        if (snapshot.connectionState ==
+            ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        final lessons = snapshot.data?.docs ?? [];
+
+        return ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            const Text(
+              'Farmer Learning Centre',
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              'Practical farming guides and demonstrations from Unique MSP Cooperative Society.',
+            ),
+
+            const SizedBox(height: 16),
+
+            if (lessons.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text(
+                    'No lessons have been published yet. Please check again later.',
+                  ),
+                ),
+              ),
+
+            ...lessons.map((lesson) {
+              final data = lesson.data();
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.play_circle_outline,
+                    color: forest,
+                    size: 35,
+                  ),
+                  title: Text(
+                    (data['title'] ?? 'Farming Lesson')
+                        .toString(),
+                  ),
+                  subtitle: Text(
+                    (data['description'] ?? '').toString(),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            LessonViewerScreen(
+                          lesson: data,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              );
+            }),
+          ],
+        );
+      },
+    );
+  }
+
+  // PROFILE TAB
+  Widget _profile() {
+    return ProfileScreen();
+  }
+
+  // INFORMATION MESSAGE
+  void _info(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+      ),
+    );
+  }
 }
 
 class MarketplaceManagementScreen extends StatefulWidget {
