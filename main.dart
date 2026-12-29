@@ -1569,9 +1569,12 @@ const SizedBox(height: 16),
       ),
     ),
 
-    const SizedBox(height: 20),
+        const SizedBox(height: 20),
   ],
 );
+}
+
+Widget _homeServiceCard(
   
 Widget _homeServiceCard(
   IconData icon,
