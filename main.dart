@@ -3578,6 +3578,16 @@ Future<void> downloadMarketplaceReceiptPdf(
     ],
   ),
 ],
+                      
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+  }
+}
 
 class AdminMarketplaceOrdersScreen extends StatelessWidget {
   const AdminMarketplaceOrdersScreen({super.key});
