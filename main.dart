@@ -2521,39 +2521,34 @@ class _FarmerMarketplaceScreenState
                   .collection('marketplace_products')
                   .where('available', isEqualTo: true)
                   .snapshots(),
+builder: (context, snapshot) {
+  if (snapshot.connectionState ==
+      ConnectionState.waiting) {
+    return const Center(
+      child: CircularProgressIndicator(),
+    );
+  }
 
-              builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
-                }
+  if (snapshot.hasError) {
+    return const Center(
+      child: Text('Unable to load products.'),
+    );
+  }
 
-                if (snapshot.hasError) {
-                  return const Center(
-                    child: Text('Unable to load products.'),
-                  );
-                }
+  final products = snapshot.data?.docs ?? [];
 
-                final products = snapshot.data?.docs ?? [];
+  final filteredProducts = products.where((doc) {
+    final product = doc.data();
 
-                final filteredProducts = products.where((doc) {
-                  final product = {
-  ...filteredProducts[index].data()
-      as Map<String, dynamic>,
-  'id': filteredProducts[index].id,
-};
+    final name =
+        (product['name'] ?? '').toString().toLowerCase();
 
-                  final name =
-                      (product['name'] ?? '').toString().toLowerCase();
+    final category =
+        (product['category'] ?? '').toString().toLowerCase();
 
-                  final category =
-                      (product['category'] ?? '').toString().toLowerCase();
-
-                  return name.contains(searchText) ||
-                      category.contains(searchText);
-                }).toList();
+    return name.contains(searchText) ||
+        category.contains(searchText);
+  }).toList();
 
                 if (filteredProducts.isEmpty) {
                   return const Center(
