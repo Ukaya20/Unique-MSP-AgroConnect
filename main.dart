@@ -3266,7 +3266,41 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
       );
     }
   }
+Future<void> downloadMarketplaceReceiptPdf(
+  BuildContext context,
+  Map<String, dynamic> order,
+  String orderId,
+) async {
+  try {
+    final pdfBytes = await generateMarketplaceReceipt(
+      order,
+      orderId: orderId,
+    );
 
+    await FileSaver.instance.saveToDownloads(
+      name: 'MSP-$orderId',
+      bytes: pdfBytes,
+      fileExtension: 'pdf',
+      mimeType: MimeType.pdf,
+    );
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('PDF receipt downloaded successfully.'),
+      ),
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('PDF download failed: $e'),
+      ),
+    );
+  }
+}
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
