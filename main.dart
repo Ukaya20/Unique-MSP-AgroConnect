@@ -1827,9 +1827,9 @@ Widget _requests() {
   );
 }
 
-  
+
 Widget _learning() {
-  return StreamBuilder<QuerySnapshot>(
+  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance
         .collection('learning_lessons')
         .orderBy('createdAt', descending: true)
@@ -1837,7 +1837,9 @@ Widget _learning() {
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return const Center(
-          child: Text('Unable to load lessons. Please try again.'),
+          child: Text(
+            'Unable to load lessons. Please try again.',
+          ),
         );
       }
 
@@ -1847,7 +1849,7 @@ Widget _learning() {
         );
       }
 
-      final lessons = snapshot.data!.docs;
+      final lessons = snapshot.data?.docs ?? [];
 
       return ListView(
         padding: const EdgeInsets.all(18),
@@ -1876,10 +1878,10 @@ Widget _learning() {
             ),
 
           ...lessons.map((lesson) {
-            final data =
-                lesson.data() as Map<String, dynamic>;
+            final data = lesson.data();
 
             return Card(
+              margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
                 leading: const Icon(
                   Icons.play_circle_outline,
@@ -1887,21 +1889,20 @@ Widget _learning() {
                   size: 35,
                 ),
                 title: Text(
-                  data['title'] ?? 'Farming Lesson',
+                  (data['title'] ?? 'Farming Lesson').toString(),
                 ),
                 subtitle: Text(
-                  data['description'] ?? '',
+                  (data['description'] ?? '').toString(),
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                ),
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => LessonViewerScreen(
-                        title: data['title'] ?? 'Farming Lesson',
-                        description: data['description'] ?? '',
-                        mediaUrl: data['mediaUrl'] ?? '',
-                        mediaType: data['mediaType'] ?? '',
+                        lesson: data,
                       ),
                     ),
                   );
