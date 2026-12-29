@@ -5870,9 +5870,11 @@ Future<void> generateMarketplaceReceipt(
     ),
   );
 
-  await Printing.layoutPdf(
-    onLayout: (format) async => pdf.save(),
-  );
+  final pdfBytes = await pdf.save();
+
+await Printing.layoutPdf(
+  onLayout: (format) async => pdfBytes,
+);
 }
 
 pw.TableRow receiptRow(String label, String value) {
