@@ -5916,18 +5916,18 @@ Future<Uint8List> generateMarketplaceReceipt(
                   color: PdfColors.grey400,
                 ),
                 children: [
-                  receiptRow('Order ID', orderId),
-                  receiptRow('Customer', customerName),
-                  receiptRow('Phone', customerPhone),
-                  receiptRow('Product', productName),
-                  receiptRow('Quantity', quantity),
-                  receiptRow('Unit Price', 'NGN $unitPrice'),
-                  receiptRow('Total Amount', 'NGN $totalAmount'),
-                  receiptRow('Payment Method', paymentMethod),
-                  receiptRow('Payment Reference', paymentReference),
-                  receiptRow('Delivery Address', deliveryAddress),
-                  receiptRow('Receipt Date', receiptDate),
-                  receiptRow('Payment Status', 'APPROVED'),
+                  buildReceiptRow('Order ID', orderId),
+                  buildReceiptRow('Customer', customerName),
+                  buildReceiptRow('Phone', customerPhone),
+                  buildReceiptRow('Product', productName),
+                  buildReceiptRow('Quantity', quantity),
+                  buildReceiptRow('Unit Price', 'NGN $unitPrice'),
+                  buildReceiptRow('Total Amount', 'NGN $totalAmount'),
+                  buildReceiptRow('Payment Method', paymentMethod),
+                  buildReceiptRow('Payment Reference', paymentReference),
+                  buildReceiptRow('Delivery Address', deliveryAddress),
+                  buildReceiptRow('Receipt Date', receiptDate),
+                  buildReceiptRow('Payment Status', 'APPROVED'),
                 ],
               ),
 
@@ -5978,7 +5978,7 @@ Future<Uint8List> generateMarketplaceReceipt(
 return pdfBytes;
 }
 
-pw.TableRow receiptRow(String label, String value) {
+pw.TableRow buildReceiptRow(String label, String value) {
   return pw.TableRow(
     children: [
       pw.Padding(
