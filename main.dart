@@ -1930,8 +1930,11 @@ class _MainScreenState extends State<MainScreen> {
                       MaterialPageRoute(
                         builder: (context) =>
                             LessonViewerScreen(
-                          lesson: data,
-                        ),
+  title: data['title'] ?? 'Lesson',
+  description: data['description'] ?? '',
+  mediaUrl: data['mediaUrl'] ?? '',
+  mediaType: data['mediaType'] ?? '',
+),
                       ),
                     );
                   },
