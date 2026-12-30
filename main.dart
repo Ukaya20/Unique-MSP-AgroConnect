@@ -3288,7 +3288,9 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Payment reference submitted successfully.'),
+          content: Text(
+            'Payment reference submitted successfully.',
+          ),
         ),
       );
     } catch (e) {
@@ -3301,84 +3303,89 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
       );
     }
   }
-Future<void> downloadMarketplaceReceiptPdf(
-  BuildContext context,
-  Map<String, dynamic> order,
-  String orderId,
-) async {
-  try {
-    final pdfBytes = await generateMarketplaceReceipt(
-      order,
-      orderId: orderId,
-    );
 
-    await FileSaver.instance.saveToDownloads(
-      name: 'MSP-$orderId',
-      bytes: pdfBytes,
-      fileExtension: 'pdf',
-      mimeType: MimeType.pdf,
-    );
+  Future<void> downloadMarketplaceReceiptPdf(
+    BuildContext context,
+    Map<String, dynamic> order,
+    String orderId,
+  ) async {
+    try {
+      final pdfBytes = await generateMarketplaceReceipt(
+        order,
+        orderId: orderId,
+      );
 
-    if (!context.mounted) return;
+      await FileSaver.instance.saveToDownloads(
+        name: 'MSP-$orderId',
+        bytes: pdfBytes,
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('PDF receipt downloaded successfully.'),
-      ),
-    );
-  } catch (e) {
-    if (!context.mounted) return;
+      if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('PDF download failed: $e'),
-      ),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PDF receipt downloaded successfully.'),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('PDF download failed: $e'),
+        ),
+      );
+    }
   }
-}
- Future<void> downloadMarketplaceReceiptImage(
-  BuildContext context,
-  Map<String, dynamic> order,
-  String orderId,
-) async {
-  try {
-    final pdfBytes = await generateMarketplaceReceipt(
-      order,
-      orderId: orderId,
-    );
 
-    final page = await Printing.raster(
-      pdfBytes,
-      pages: [0],
-      dpi: 200,
-    ).first;
+  Future<void> downloadMarketplaceReceiptImage(
+    BuildContext context,
+    Map<String, dynamic> order,
+    String orderId,
+  ) async {
+    try {
+      final pdfBytes = await generateMarketplaceReceipt(
+        order,
+        orderId: orderId,
+      );
 
-    final imageBytes = await page.toPng();
+      final page = await Printing.raster(
+        pdfBytes,
+        pages: [0],
+        dpi: 200,
+      ).first;
 
-    await FileSaver.instance.saveToDownloads(
-      name: 'MSP-$orderId',
-      bytes: imageBytes,
-      fileExtension: 'png',
-      mimeType: MimeType.png,
-    );
+      final imageBytes = await page.toPng();
 
-    if (!context.mounted) return;
+      await FileSaver.instance.saveToDownloads(
+        name: 'MSP-$orderId',
+        bytes: imageBytes,
+        fileExtension: 'png',
+        mimeType: MimeType.png,
+      );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Receipt image downloaded successfully.'),
-      ),
-    );
-  } catch (e) {
-    if (!context.mounted) return;
+      if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Image download failed: $e'),
-      ),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Receipt image downloaded successfully.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Image download failed: $e'),
+        ),
+      );
+    }
   }
-}
+
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
@@ -3398,7 +3405,7 @@ Future<void> downloadMarketplaceReceiptPdf(
         backgroundColor: forest,
         foregroundColor: Colors.white,
       ),
-      body: StreamBuilder<QuerySnapshot>(
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
             .collection('marketplace_orders')
             .where('buyerId', isEqualTo: user.uid)
@@ -3413,28 +3420,39 @@ Future<void> downloadMarketplaceReceiptPdf(
 
           if (snapshot.hasError) {
             return Center(
-              child: Text('Error loading orders: ${snapshot.error}'),
+              child: Text(
+                'Error loading orders: ${snapshot.error}',
+              ),
             );
           }
 
           if (!snapshot.hasData ||
               snapshot.data!.docs.isEmpty) {
             return const Center(
-              child: Text('You have not placed any orders yet.'),
+              child: Text(
+                'You have not placed any orders yet.',
+              ),
             );
           }
 
           final orders = snapshot.data!.docs.toList();
 
           orders.sort((a, b) {
-            final aData = a.data() as Map<String, dynamic>;
-            final bData = b.data() as Map<String, dynamic>;
+            final aData = a.data();
+            final bData = b.data();
 
-            final aTime = aData['createdAt'] as Timestamp?;
-            final bTime = bData['createdAt'] as Timestamp?;
+            final aTime = aData['createdAt'];
+            final bTime = bData['createdAt'];
 
-            return (bTime?.millisecondsSinceEpoch ?? 0)
-                .compareTo(aTime?.millisecondsSinceEpoch ?? 0);
+            final aMillis = aTime is Timestamp
+                ? aTime.millisecondsSinceEpoch
+                : 0;
+
+            final bMillis = bTime is Timestamp
+                ? bTime.millisecondsSinceEpoch
+                : 0;
+
+            return bMillis.compareTo(aMillis);
           });
 
           return ListView.builder(
@@ -3442,8 +3460,7 @@ Future<void> downloadMarketplaceReceiptPdf(
             itemCount: orders.length,
             itemBuilder: (context, index) {
               final doc = orders[index];
-              final order =
-                  doc.data() as Map<String, dynamic>;
+              final order = doc.data();
 
               final productName =
                   order['productName'] ?? 'Product';
@@ -3475,7 +3492,7 @@ Future<void> downloadMarketplaceReceiptPdf(
                         CrossAxisAlignment.start,
                     children: [
                       Text(
-                        productName,
+                        productName.toString(),
                         style: const TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.bold,
@@ -3494,7 +3511,6 @@ Future<void> downloadMarketplaceReceiptPdf(
                         ),
                       ),
                       Text('Order Status: $orderStatus'),
-
                       const SizedBox(height: 15),
 
                       if (paymentStatus == 'Pending' ||
@@ -3510,7 +3526,6 @@ Future<void> downloadMarketplaceReceiptPdf(
                         Text('Bank: $bankName'),
                         Text('Account Name: $accountName'),
                         Text('Account Number: $accountNumber'),
-
                         const SizedBox(height: 10),
 
                         SizedBox(
@@ -3522,6 +3537,8 @@ Future<void> downloadMarketplaceReceiptPdf(
                                   text: accountNumber.toString(),
                                 ),
                               );
+
+                              if (!context.mounted) return;
 
                               ScaffoldMessenger.of(context)
                                   .showSnackBar(
@@ -3570,58 +3587,59 @@ Future<void> downloadMarketplaceReceiptPdf(
                       const SizedBox(height: 10),
 
                       if (paymentStatus == 'Approved') ...[
-  const Text(
-    'Payment confirmed. Your order is being processed.',
-    style: TextStyle(
-      color: Colors.green,
-      fontWeight: FontWeight.bold,
-    ),
-  ),
+                        const Text(
+                          'Payment confirmed. Your order is being processed.',
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
 
-  const SizedBox(height: 12),
-
-  Row(
-    children: [
-      Expanded(
-        child: ElevatedButton.icon(
-          onPressed: () {
-            downloadMarketplaceReceiptPdf(
-              context,
-              order,
-              doc.id,
-            );
-          },
-          icon: const Icon(Icons.picture_as_pdf),
-          label: const Text('Download PDF'),
-        ),
-      ),
-
-      const SizedBox(width: 8),
-
-      Expanded(
-        child: ElevatedButton.icon(
-          onPressed: () {
-            downloadMarketplaceReceiptImage(
-              context,
-              order,
-              doc.id,
-            );
-          },
-          icon: const Icon(Icons.image),
-          label: const Text('Download Image'),
-        ),
-      ),
-    ],
-  ),
-],
-                      
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  downloadMarketplaceReceiptPdf(
+                                    context,
+                                    order,
+                                    doc.id,
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.picture_as_pdf,
+                                ),
+                                label: const Text('Download PDF'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  downloadMarketplaceReceiptImage(
+                                    context,
+                                    order,
+                                    doc.id,
+                                  );
+                                },
+                                icon: const Icon(Icons.image),
+                                label: const Text(
+                                  'Download Image',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                   ),
                 ),
               );
             },
-          ),
-        ),
-      );
+          );
+        },
+      ),
+    );
   }
 }
 
