@@ -3233,157 +3233,94 @@ final customerEmail = user.email ?? '';
   }
 } 
 
+
 class MyMarketplaceOrdersScreen extends StatelessWidget {
   const MyMarketplaceOrdersScreen({super.key});
 
   Future<void> submitPaymentReference(
     BuildContext context,
-    DocumentSnapshot doc,
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) async {
     final controller = TextEditingController();
 
-    final reference = await showDialog<String>(
+    await showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Submit Payment Reference'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Bank Transfer Reference',
-            border: OutlineInputBorder(),
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Bank Transfer Reference'),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(
+              labelText: 'Enter Payment Reference',
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (controller.text.trim().isNotEmpty) {
-                Navigator.pop(
-                  dialogContext,
-                  controller.text.trim(),
-                );
-              }
-            },
-            child: const Text('Submit'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: forest,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final reference = controller.text.trim();
+
+                if (reference.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Please enter your payment reference.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+
+                try {
+                  await FirebaseFirestore.instance
+                      .collection('marketplace_orders')
+                      .doc(doc.id)
+                      .update({
+                    'paymentReference': reference,
+                    'paymentStatus': 'Submitted for Verification',
+                    'paymentSubmittedAt':
+                        FieldValue.serverTimestamp(),
+                  });
+
+                  if (!context.mounted) return;
+
+                  Navigator.pop(dialogContext);
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Payment reference submitted successfully.',
+                      ),
+                    ),
+                  );
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Failed to submit payment reference: $e',
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Submit'),
+            ),
+          ],
+        );
+      },
     );
 
     controller.dispose();
-
-    if (reference == null) return;
-
-    try {
-      await doc.reference.update({
-        'paymentReference': reference,
-        'paymentStatus': 'Submitted for Verification',
-        'paymentSubmittedAt': FieldValue.serverTimestamp(),
-      });
-
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Payment reference submitted successfully.',
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Submission failed: $e'),
-        ),
-      );
-    }
-  }
-
-  Future<void> downloadMarketplaceReceiptPdf(
-    BuildContext context,
-    Map<String, dynamic> order,
-    String orderId,
-  ) async {
-    try {
-      final pdfBytes = await generateMarketplaceReceipt(
-        order,
-        orderId: orderId,
-      );
-
-      await FileSaver.instance.saveToDownloads(
-        name: 'MSP-$orderId',
-        bytes: pdfBytes,
-        fileExtension: 'pdf',
-        mimeType: MimeType.pdf,
-      );
-
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('PDF receipt downloaded successfully.'),
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('PDF download failed: $e'),
-        ),
-      );
-    }
-  }
-
-  Future<void> downloadMarketplaceReceiptImage(
-    BuildContext context,
-    Map<String, dynamic> order,
-    String orderId,
-  ) async {
-    try {
-      final pdfBytes = await generateMarketplaceReceipt(
-        order,
-        orderId: orderId,
-      );
-
-      final page = await Printing.raster(
-        pdfBytes,
-        pages: [0],
-        dpi: 200,
-      ).first;
-
-      final imageBytes = await page.toPng();
-
-      await FileSaver.instance.saveToDownloads(
-        name: 'MSP-$orderId',
-        bytes: imageBytes,
-        fileExtension: 'png',
-        mimeType: MimeType.png,
-      );
-
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Receipt image downloaded successfully.',
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Image download failed: $e'),
-        ),
-      );
-    }
   }
 
   @override
@@ -3405,7 +3342,8 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
         backgroundColor: forest,
         foregroundColor: Colors.white,
       ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      body: StreamBuilder<
+          QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
             .collection('marketplace_orders')
             .where('buyerId', isEqualTo: user.uid)
@@ -3426,34 +3364,27 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
             );
           }
 
-          if (!snapshot.hasData ||
-              snapshot.data!.docs.isEmpty) {
+          final orders = snapshot.data?.docs ?? [];
+
+          orders.sort((a, b) {
+            final dateA = a.data()['createdAt'];
+            final dateB = b.data()['createdAt'];
+
+            if (dateA is Timestamp &&
+                dateB is Timestamp) {
+              return dateB.compareTo(dateA);
+            }
+
+            return 0;
+          });
+
+          if (orders.isEmpty) {
             return const Center(
               child: Text(
-                'You have not placed any orders yet.',
+                'You have not placed any marketplace orders yet.',
               ),
             );
           }
-
-          final orders = snapshot.data!.docs.toList();
-
-          orders.sort((a, b) {
-            final aData = a.data();
-            final bData = b.data();
-
-            final aTime = aData['createdAt'];
-            final bTime = bData['createdAt'];
-
-            final aMillis = aTime is Timestamp
-                ? aTime.millisecondsSinceEpoch
-                : 0;
-
-            final bMillis = bTime is Timestamp
-                ? bTime.millisecondsSinceEpoch
-                : 0;
-
-            return bMillis.compareTo(aMillis);
-          });
 
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -3464,9 +3395,11 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
 
               final productName =
                   order['productName'] ?? 'Product';
-              final quantity = order['quantity'] ?? 1;
+              final quantity =
+                  order['quantity'] ?? 1;
               final total =
                   (order['totalPrice'] ?? 0).toString();
+
               final paymentStatus =
                   order['paymentStatus'] ?? 'Pending';
               final orderStatus =
@@ -3481,7 +3414,9 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
 
               return Card(
                 elevation: 2,
-                margin: const EdgeInsets.only(bottom: 16),
+                margin: const EdgeInsets.only(
+                  bottom: 16,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
                 ),
@@ -3504,6 +3439,7 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
                       Text('Quantity: $quantity'),
                       Text('Total Amount: ₦$total'),
                       const Divider(height: 25),
+
                       Text(
                         'Payment Status: $paymentStatus',
                         style: const TextStyle(
@@ -3610,7 +3546,9 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
                                 icon: const Icon(
                                   Icons.picture_as_pdf,
                                 ),
-                                label: const Text('Download PDF'),
+                                label: const Text(
+                                  'Download PDF',
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -3632,6 +3570,7 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
                           ],
                         ),
                       ],
+                    ],
                   ),
                 ),
               );
