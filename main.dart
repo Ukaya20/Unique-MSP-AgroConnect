@@ -5999,3 +5999,83 @@ pw.TableRow buildReceiptRow(String label, String value) {
     ],
   );
 }
+
+Future<void> downloadMarketplaceReceiptPdf(
+  BuildContext context,
+  Map<String, dynamic> order,
+  String orderId,
+) async {
+  try {
+    final pdfBytes = await generateMarketplaceReceipt(
+      order,
+      orderId: orderId,
+    );
+
+    await FileSaver.instance.saveFile(
+      name: 'MSP-$orderId',
+      bytes: pdfBytes,
+      fileExtension: 'pdf',
+      mimeType: MimeType.pdf,
+    );
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('PDF receipt downloaded successfully.'),
+      ),
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('PDF receipt download failed: $e'),
+      ),
+    );
+  }
+}
+
+Future<void> downloadMarketplaceReceiptImage(
+  BuildContext context,
+  Map<String, dynamic> order,
+  String orderId,
+) async {
+  try {
+    final pdfBytes = await generateMarketplaceReceipt(
+      order,
+      orderId: orderId,
+    );
+
+    final raster = await Printing.raster(
+      pdfBytes,
+      pages: [0],
+      dpi: 200,
+    ).first;
+
+    final imageBytes = await raster.toPng();
+
+    await FileSaver.instance.saveFile(
+      name: 'MSP-$orderId',
+      bytes: imageBytes,
+      fileExtension: 'png',
+      mimeType: MimeType.png,
+    );
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Receipt image downloaded successfully.'),
+      ),
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Receipt image download failed: $e'),
+      ),
+    );
+  }
+}
