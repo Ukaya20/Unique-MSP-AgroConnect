@@ -3234,88 +3234,201 @@ final customerEmail = user.email ?? '';
 } 
 
 
+
 class MyMarketplaceOrdersScreen extends StatelessWidget {
   const MyMarketplaceOrdersScreen({super.key});
+
+  Future<String> uploadPaymentEvidence(File imageFile) async {
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/p58wssh2/image/upload',
+    );
+
+    final request = http.MultipartRequest('POST', uri);
+
+    request.fields['upload_preset'] =
+        'agroconnect_farmer_images';
+
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'file',
+        imageFile.path,
+      ),
+    );
+
+    final response = await request.send();
+    final responseBody = await response.stream.bytesToString();
+
+    if (response.statusCode != 200) {
+      throw Exception('Cloudinary upload failed: $responseBody');
+    }
+
+    final result = jsonDecode(responseBody);
+
+    final imageUrl = result['secure_url'];
+
+    if (imageUrl == null) {
+      throw Exception('Cloudinary did not return an image URL.');
+    }
+
+    return imageUrl.toString();
+  }
 
   Future<void> submitPaymentReference(
     BuildContext context,
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) async {
     final controller = TextEditingController();
+    File? selectedEvidence;
 
     await showDialog(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Bank Transfer Reference'),
-          content: TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: 'Enter Payment Reference',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: forest,
-                foregroundColor: Colors.white,
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              title: const Text('Submit Payment'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: controller,
+                      decoration: const InputDecoration(
+                        labelText: 'Payment Reference',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.upload_file),
+                        label: Text(
+                          selectedEvidence == null
+                              ? 'Upload Payment Evidence'
+                              : 'Evidence Image Selected',
+                        ),
+                        onPressed: () async {
+                          final picker = ImagePicker();
+
+                          final pickedFile = await picker.pickImage(
+                            source: ImageSource.gallery,
+                            imageQuality: 70,
+                            maxWidth: 1200,
+                          );
+
+                          if (pickedFile != null) {
+                            setDialogState(() {
+                              selectedEvidence =
+                                  File(pickedFile.path);
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    if (selectedEvidence != null)
+                      const Text(
+                        'Payment evidence is ready for upload.',
+                        style: TextStyle(color: Colors.green),
+                      ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Please upload your bank transfer receipt '
+                      'or payment screenshot.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-              onPressed: () async {
-                final reference = controller.text.trim();
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: forest,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () async {
+                    final reference = controller.text.trim();
 
-                if (reference.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Please enter your payment reference.',
-                      ),
-                    ),
-                  );
-                  return;
-                }
+                    if (reference.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Please enter your payment reference.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
 
-                try {
-                  await FirebaseFirestore.instance
-                      .collection('marketplace_orders')
-                      .doc(doc.id)
-                      .update({
-                    'paymentReference': reference,
-                    'paymentStatus': 'Submitted for Verification',
-                    'paymentSubmittedAt':
-                        FieldValue.serverTimestamp(),
-                  });
+                    if (selectedEvidence == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Please upload payment evidence.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
 
-                  if (!context.mounted) return;
+                    try {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Uploading payment evidence...',
+                          ),
+                        ),
+                      );
 
-                  Navigator.pop(dialogContext);
+                      final evidenceUrl =
+                          await uploadPaymentEvidence(
+                        selectedEvidence!,
+                      );
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Payment reference submitted successfully.',
-                      ),
-                    ),
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Failed to submit payment reference: $e',
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Submit'),
-            ),
-          ],
+                      await FirebaseFirestore.instance
+                          .collection('marketplace_orders')
+                          .doc(doc.id)
+                          .update({
+                        'paymentEvidenceUrl': evidenceUrl,
+                        'paymentReference': reference,
+                        'paymentStatus':
+                            'Submitted for Verification',
+                        'paymentSubmittedAt':
+                            FieldValue.serverTimestamp(),
+                      });
+
+                      if (!context.mounted) return;
+
+                      Navigator.pop(dialogContext);
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Payment reference and evidence submitted successfully.',
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Payment submission failed: $e',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('Submit Payment'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -3343,10 +3456,431 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
         foregroundColor: Colors.white,
       ),
       body: StreamBuilder<
+          DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('app_settings')
+            .doc('marketplace_payment')
+            .snapshots(),
+        builder: (context, walletSnapshot) {
+          final wallet =
+              walletSnapshot.data?.data() ?? {};
+
+          final bankName =
+              wallet['bankName'] ?? '';
+          final accountName =
+              wallet['accountName'] ?? '';
+          final accountNumber =
+              wallet['accountNumber'] ?? '';
+
+          return StreamBuilder<
+              QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('marketplace_orders')
+                .where('buyerId', isEqualTo: user.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    'Error loading orders: ${snapshot.error}',
+                  ),
+                );
+              }
+
+              final orders = snapshot.data?.docs ?? [];
+
+              orders.sort((a, b) {
+                final dateA = a.data()['createdAt'];
+                final dateB = b.data()['createdAt'];
+
+                if (dateA is Timestamp &&
+                    dateB is Timestamp) {
+                  return dateB.compareTo(dateA);
+                }
+
+                return 0;
+              });
+
+              if (orders.isEmpty) {
+                return const Center(
+                  child: Text(
+                    'You have not placed any marketplace orders yet.',
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: orders.length,
+                itemBuilder: (context, index) {
+                  final doc = orders[index];
+                  final order = doc.data();
+
+                  final productName =
+                      order['productName'] ?? 'Product';
+                  final quantity =
+                      order['quantity'] ?? 1;
+                  final total =
+                      (order['totalPrice'] ?? 0).toString();
+
+                  final paymentStatus =
+                      order['paymentStatus'] ?? 'Pending';
+                  final orderStatus =
+                      order['status'] ?? 'Pending Payment';
+
+                  return Card(
+                    elevation: 2,
+                    margin: const EdgeInsets.only(
+                      bottom: 16,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            productName.toString(),
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                              color: forest,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text('Order ID: ${doc.id}'),
+                          Text('Quantity: $quantity'),
+                          Text('Total Amount: ₦$total'),
+                          const Divider(height: 25),
+
+                          Text(
+                            'Payment Status: $paymentStatus',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text('Order Status: $orderStatus'),
+                          const SizedBox(height: 15),
+
+                          if (paymentStatus == 'Pending' ||
+                              paymentStatus == 'Rejected') ...[
+                            const Text(
+                              'Unique MSP Cooperative Wallet',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color: forest,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+
+                            if (walletSnapshot.hasError)
+                              const Text(
+                                'Unable to load cooperative bank details.',
+                              )
+                            else if (bankName.toString().isEmpty ||
+                                accountNumber.toString().isEmpty)
+                              const Text(
+                                'Cooperative bank details have not '
+                                'been added by the administrator yet.',
+                              )
+                            else ...[
+                              Text('Bank: $bankName'),
+                              Text('Account Name: $accountName'),
+                              Text('Account Number: $accountNumber'),
+
+                              const SizedBox(height: 10),
+
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                      ClipboardData(
+                                        text: accountNumber.toString(),
+                                      ),
+                                    );
+
+                                    if (!context.mounted) return;
+
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Account number copied.',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.copy),
+                                  label: const Text(
+                                    'Copy Account Number',
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: forest,
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () =>
+                                    submitPaymentReference(
+                                  context,
+                                  doc,
+                                ),
+                                child: const Text(
+                                  'I HAVE PAID - SUBMIT EVIDENCE',
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          if (paymentStatus ==
+                              'Submitted for Verification') ...[
+                            const Text(
+                              'Your payment is awaiting admin verification.',
+                              style: TextStyle(
+                                color: Colors.orange,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (order['paymentReference'] != null)
+                              Text(
+                                'Payment Reference: '
+                                '${order['paymentReference']}',
+                              ),
+                            if (order['paymentEvidenceUrl'] != null)
+                              TextButton.icon(
+                                onPressed: () async {
+                                  final url = Uri.parse(
+                                    order['paymentEvidenceUrl']
+                                        .toString(),
+                                  );
+
+                                  await launchUrl(
+                                    url,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                },
+                                icon: const Icon(Icons.receipt_long),
+                                label: const Text(
+                                  'View Submitted Payment Evidence',
+                                ),
+                              ),
+                          ],
+
+                          if (paymentStatus == 'Rejected') ...[
+                            const Text(
+                              'Your payment was rejected. '
+                              'Please check your payment details '
+                              'and submit again.',
+                              style: TextStyle(color: Colors.red),
+                            ),
+                          ],
+
+                          const SizedBox(height: 10),
+
+                          if (paymentStatus == 'Approved') ...[
+                            const Text(
+                              'Payment confirmed. Your order is being processed.',
+                              style: TextStyle(
+                                color: Colors.green,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      downloadMarketplaceReceiptPdf(
+                                        context,
+                                        order,
+                                        doc.id,
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.picture_as_pdf,
+                                    ),
+                                    label: const Text(
+                                      'Download PDF',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      downloadMarketplaceReceiptImage(
+                                        context,
+                                        order,
+                                        doc.id,
+                                      );
+                                    },
+                                    icon: const Icon(Icons.image),
+                                    label: const Text(
+                                      'Download Image',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+class AdminMarketplaceOrdersScreen extends StatelessWidget {
+  const AdminMarketplaceOrdersScreen({super.key});
+
+  Future<void> approvePayment(
+    BuildContext context,
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) async {
+    final order = doc.data();
+
+    if (order == null ||
+        order['paymentStatus'] != 'Submitted for Verification') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'This order has no submitted payment to verify.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if ((order['paymentEvidenceUrl'] ?? '')
+        .toString()
+        .isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Payment evidence is missing. Please verify the payment first.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await doc.reference.update({
+        'paymentStatus': 'Approved',
+        'status': 'Order Confirmed',
+        'paymentApprovedAt': FieldValue.serverTimestamp(),
+        'paymentApprovedBy':
+            FirebaseAuth.instance.currentUser?.uid,
+      });
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Payment approved successfully. Farmer can now download receipt.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to approve payment: $e'),
+        ),
+      );
+    }
+  }
+
+  Future<void> rejectPayment(
+    BuildContext context,
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) async {
+    final order = doc.data();
+
+    if (order == null ||
+        order['paymentStatus'] != 'Submitted for Verification') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Only submitted payments can be rejected.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await doc.reference.update({
+        'paymentStatus': 'Rejected',
+        'status': 'Payment Rejected',
+        'paymentRejectedAt': FieldValue.serverTimestamp(),
+        'paymentRejectedBy':
+            FirebaseAuth.instance.currentUser?.uid,
+      });
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Payment rejected. Farmer can submit again.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to reject payment: $e'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8F5),
+      appBar: AppBar(
+        title: const Text('Marketplace Orders & Payments'),
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+      ),
+      body: StreamBuilder<
           QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
             .collection('marketplace_orders')
-            .where('buyerId', isEqualTo: user.uid)
+            .orderBy('createdAt', descending: true)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState ==
@@ -3364,27 +3898,14 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
             );
           }
 
-          final orders = snapshot.data?.docs ?? [];
-
-          orders.sort((a, b) {
-            final dateA = a.data()['createdAt'];
-            final dateB = b.data()['createdAt'];
-
-            if (dateA is Timestamp &&
-                dateB is Timestamp) {
-              return dateB.compareTo(dateA);
-            }
-
-            return 0;
-          });
-
-          if (orders.isEmpty) {
+          if (!snapshot.hasData ||
+              snapshot.data!.docs.isEmpty) {
             return const Center(
-              child: Text(
-                'You have not placed any marketplace orders yet.',
-              ),
+              child: Text('No marketplace orders yet.'),
             );
           }
+
+          final orders = snapshot.data!.docs;
 
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -3395,30 +3916,34 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
 
               final productName =
                   order['productName'] ?? 'Product';
-              final quantity =
-                  order['quantity'] ?? 1;
+              final customerName =
+                  order['customerName'] ?? 'Customer';
+              final customerPhone =
+                  order['phone'] ?? 'Not provided';
               final total =
                   (order['totalPrice'] ?? 0).toString();
-
+              final quantity =
+                  order['quantity'] ?? 1;
               final paymentStatus =
                   order['paymentStatus'] ?? 'Pending';
               final orderStatus =
                   order['status'] ?? 'Pending Payment';
+              final paymentReference =
+                  order['paymentReference'] ?? '';
+              final evidenceUrl =
+                  order['paymentEvidenceUrl'] ?? '';
 
-              final bankName =
-                  order['sellerBankName'] ?? '';
-              final accountName =
-                  order['sellerAccountName'] ?? '';
-              final accountNumber =
-                  order['sellerAccountNumber'] ?? '';
+              final submitted =
+                  paymentStatus ==
+                    'Submitted for Verification';
 
               return Card(
                 elevation: 2,
                 margin: const EdgeInsets.only(
-                  bottom: 16,
+                  bottom: 14,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -3429,104 +3954,104 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
                       Text(
                         productName.toString(),
                         style: const TextStyle(
-                          fontSize: 19,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: forest,
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
+
+                      Text('Customer: $customerName'),
+                      Text('Phone: $customerPhone'),
                       Text('Order ID: ${doc.id}'),
                       Text('Quantity: $quantity'),
-                      Text('Total Amount: ₦$total'),
+                      Text('Amount: ₦$total'),
+                      Text('Order Status: $orderStatus'),
+
                       const Divider(height: 25),
 
                       Text(
                         'Payment Status: $paymentStatus',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
+                          color: paymentStatus == 'Approved'
+                              ? Colors.green
+                              : paymentStatus == 'Rejected'
+                                  ? Colors.red
+                                  : Colors.orange,
                         ),
                       ),
-                      Text('Order Status: $orderStatus'),
-                      const SizedBox(height: 15),
 
-                      if (paymentStatus == 'Pending' ||
-                          paymentStatus == 'Rejected') ...[
+                      const SizedBox(height: 12),
+
+                      if (paymentReference
+                          .toString()
+                          .isNotEmpty) ...[
                         const Text(
-                          'Bank Payment Details',
+                          'Payment Reference:',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text('Bank: $bankName'),
-                        Text('Account Name: $accountName'),
-                        Text('Account Number: $accountNumber'),
+                        SelectableText(
+                          paymentReference.toString(),
+                        ),
                         const SizedBox(height: 10),
+                      ],
 
+                      if (evidenceUrl
+                          .toString()
+                          .isNotEmpty) ...[
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
+                            icon: const Icon(
+                              Icons.receipt_long,
+                            ),
+                            label: const Text(
+                              'View Payment Evidence',
+                            ),
                             onPressed: () async {
-                              await Clipboard.setData(
-                                ClipboardData(
-                                  text: accountNumber.toString(),
-                                ),
+                              final uri = Uri.tryParse(
+                                evidenceUrl.toString(),
                               );
 
-                              if (!context.mounted) return;
-
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Account number copied.',
+                              if (uri == null ||
+                                  !uri.hasScheme) {
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Invalid payment evidence URL.',
+                                    ),
                                   ),
-                                ),
+                                );
+                                return;
+                              }
+
+                              await launchUrl(
+                                uri,
+                                mode: LaunchMode.externalApplication,
                               );
                             },
-                            icon: const Icon(Icons.copy),
-                            label: const Text(
-                              'Copy Account Number',
-                            ),
                           ),
                         ),
-
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: forest,
-                              foregroundColor: Colors.white,
-                            ),
-                            onPressed: () =>
-                                submitPaymentReference(
-                              context,
-                              doc,
-                            ),
-                            child: const Text(
-                              'I HAVE PAID - SUBMIT REFERENCE',
-                            ),
+                      ] else ...[
+                        const Text(
+                          'No payment evidence uploaded yet.',
+                          style: TextStyle(
+                            color: Colors.black54,
                           ),
                         ),
                       ],
 
-                      if (order['paymentReference'] != null &&
-                          order['paymentReference']
-                              .toString()
-                              .isNotEmpty)
-                        Text(
-                          'Payment Reference: '
-                          '${order['paymentReference']}',
-                        ),
+                      const SizedBox(height: 12),
 
-                      const SizedBox(height: 10),
-
-                      if (paymentStatus == 'Approved') ...[
+                      if (submitted) ...[
                         const Text(
-                          'Payment confirmed. Your order is being processed.',
+                          'Payment submitted. Please verify the reference and evidence before making a decision.',
                           style: TextStyle(
-                            color: Colors.green,
+                            color: Colors.orange,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -3535,177 +4060,62 @@ class MyMarketplaceOrdersScreen extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: () {
-                                  downloadMarketplaceReceiptPdf(
-                                    context,
-                                    order,
-                                    doc.id,
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.picture_as_pdf,
-                                ),
-                                label: const Text(
-                                  'Download PDF',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: () {
-                                  downloadMarketplaceReceiptImage(
-                                    context,
-                                    order,
-                                    doc.id,
-                                  );
-                                },
-                                icon: const Icon(Icons.image),
-                                label: const Text(
-                                  'Download Image',
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-}
-
-class AdminMarketplaceOrdersScreen extends StatelessWidget {
-  const AdminMarketplaceOrdersScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F5),
-      appBar: AppBar(
-        title: const Text('Marketplace Orders & Payments'),
-        backgroundColor: forest,
-        foregroundColor: Colors.white,
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('marketplace_orders')
-            .orderBy('createdAt', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('Error loading orders: ${snapshot.error}'),
-            );
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text('No marketplace orders yet.'),
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: snapshot.data!.docs.length,
-            itemBuilder: (context, index) {
-              final doc = snapshot.data!.docs[index];
-              final order = doc.data() as Map<String, dynamic>;
-
-              final productName =
-                  order['productName'] ?? 'Product';
-              final customerName =
-                  order['customerName'] ?? 'Customer';
-              final total =
-                  (order['totalPrice'] ?? 0).toString();
-              final paymentStatus =
-                  order['paymentStatus'] ?? 'Pending';
-              final orderStatus =
-                  order['status'] ?? 'Pending Payment';
-
-              return Card(
-                elevation: 2,
-                margin: const EdgeInsets.only(bottom: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        productName,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: forest,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text('Customer: $customerName'),
-                      Text('Order ID: ${doc.id}'),
-                      Text('Amount: ₦$total'),
-                      Text('Order Status: $orderStatus'),
-                      Text('Payment Status: $paymentStatus'),
-                      const SizedBox(height: 12),
-                      if (paymentStatus != 'Approved')
-                        Row(
-                          children: [
-                            Expanded(
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: forest,
                                   foregroundColor: Colors.white,
                                 ),
-                                onPressed: () async {
-  final orderData =
-      doc.data() as Map<String, dynamic>;
-
-  await doc.reference.update({
-    'paymentStatus': 'Approved',
-    'status': 'Order Confirmed',
-    'paymentApprovedAt':
-        FieldValue.serverTimestamp(),
-    'paymentApprovedBy':
-        FirebaseAuth.instance.currentUser?.uid,
-  });
-
-  await generateMarketplaceReceipt(
-    orderData,
-    orderId: doc.id,
-  );
-},
-                                child: const Text('Approve Payment'),
+                                onPressed: () =>
+                                    approvePayment(
+                                  context,
+                                  doc,
+                                ),
+                                child: const Text(
+                                  'Approve Payment',
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: OutlinedButton(
-                                onPressed: () async {
-                                  await doc.reference.update({
-                                    'paymentStatus': 'Rejected',
-                                    'status': 'Payment Rejected',
-                                  });
-                                },
-                                child: const Text('Reject Payment'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.red,
+                                ),
+                                onPressed: () =>
+                                    rejectPayment(
+                                  context,
+                                  doc,
+                                ),
+                                child: const Text(
+                                  'Reject Payment',
+                                ),
                               ),
                             ),
                           ],
                         ),
+                      ] else if (paymentStatus == 'Approved') ...[
+                        const Text(
+                          'Payment approved.',
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ] else if (paymentStatus == 'Rejected') ...[
+                        const Text(
+                          'Payment rejected. Awaiting farmer resubmission.',
+                          style: TextStyle(
+                            color: Colors.red,
+                          ),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Awaiting farmer payment submission. Approval is disabled until evidence is submitted.',
+                          style: TextStyle(
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
